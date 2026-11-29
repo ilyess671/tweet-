@@ -96,5 +96,10 @@ devient la carte quiz (réponses en verre type iOS) ; étiquette sur le gameplay
 joue et la bonne réponse passe en vert ; fin : logo rond GILY + bouton « S'abonner » cliqué.
 Pas de sous-titres. Pas de musique (ajoutée à la publication si besoin).
 
+Thèmes de fond (option `theme:` dans `reglages` ou dans un bloc) : `pastel` (**par défaut, choisi par
+l'utilisateur**), `flou` (gameplay flouté et assombri, cartes en verre sombre — gardé de côté au cas où
+il change d'avis, rendu ~8 min), `sombre` (taches de couleur sur fond noir), `nuit` (Vice City : skyline,
+palmiers — refusé). Ne pas changer de thème sans demande.
+
 ## Plus tard
 Publication automatique YouTube (puis TikTok).
