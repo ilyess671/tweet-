@@ -311,7 +311,8 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False):
     cfg = {'num': num, 'label': v['titre_gameplay'], 'title': titre_mots(v),
            'answers': [reponse(rep[k]) for k in lettres],
            'good': [lettres.index(x) for x in re.findall(r'[ABC]', str(v['bonne_reponse']).upper())]}  # « B » ou « B, C »
-    conf = {'cfg': cfg, 'T': T, 'duree': M['duree'], 'logo': f"file://{ROOT / 'assets' / 'logo.png'}"}
+    conf = {'cfg': cfg, 'T': T, 'duree': M['duree'], 'logo': f"file://{ROOT / 'assets' / 'logo.png'}",
+            'theme': v.get('theme', reg.get('theme', 'pastel'))}   # 'pastel' ou 'nuit' (Vice City Night)
 
     # images du gameplay (intro, image figée, suite)
     sig = f"{clip.stat().st_mtime}-{M['intro_start']}-{M['pause_a']}-{M['segs']}-{M['suite_len']:.2f}"

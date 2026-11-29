@@ -47,8 +47,31 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#f3eff4;font-fam
 #logo{position:absolute;left:410px;top:560px;width:260px;height:260px;border-radius:50%;overflow:hidden;z-index:5;border:8px solid #fff;background:#000;box-shadow:0 30px 70px rgba(90,40,120,.30),0 0 0 3px rgba(255,45,149,.25)}
 #logo img{width:100%;height:100%;object-fit:cover;display:block}
 .sp{position:absolute;z-index:9;width:12px;height:34px;border-radius:6px}
+
+/* ===== thème « Vice City Night » (CONFIG.theme = 'nuit') ===== */
+body.nuit,.nuit #root{background:#07040f}
+#nuitbg{position:absolute;inset:0;display:none}
+.nuit #nuitbg{display:block}
+.nuit .blob{opacity:.30;mix-blend-mode:screen}
+.nuit #b1{background:#ff2d95 !important}.nuit #b2{background:#2ad4ff !important}.nuit #b3{background:#7a2cff !important}
+.nuit #head{color:#fff;text-shadow:0 0 28px rgba(255,79,168,.45)}
+.nuit .pk{color:#ff4fa8;text-shadow:0 0 18px rgba(255,79,168,.85)}
+.nuit .gr{color:#3dffa0;text-shadow:0 0 18px rgba(61,255,160,.8)}
+.nuit .pill{background:rgba(16,8,34,.82);color:#fff;border:2px solid rgba(255,79,168,.7);box-shadow:0 0 26px rgba(255,79,168,.45)}
+.nuit #game{box-shadow:0 0 0 3px rgba(90,225,255,.65),0 0 60px rgba(90,225,255,.35),0 40px 90px rgba(0,0,0,.7)}
+.nuit #panel{background:rgba(16,8,34,.80);border:2px solid rgba(255,79,168,.55);box-shadow:0 0 60px rgba(255,79,168,.28),0 40px 90px rgba(0,0,0,.7)}
+.nuit .kick{color:#c9b6ef}
+.nuit #ptitle{color:#fff}
+.nuit .hl{background-image:linear-gradient(transparent 58%,rgba(255,79,168,.65) 58%,rgba(255,79,168,.65) 92%,transparent 92%)}
+.nuit .row{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
+.nuit .row .tx{color:#fff}
+.nuit .tile{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
+.nuit .after{color:#c9b6ef}
+.nuit .tt{color:#fff;text-shadow:0 0 14px #ff4fa8}
+.nuit #logo{box-shadow:0 0 0 3px rgba(255,79,168,.7),0 0 60px rgba(255,79,168,.55)}
 </style></head>
 <body><div id="root">
+  <div id="nuitbg"></div>
   <div class="blob" id="b1" style="width:900px;height:900px;background:#ffb3c7"></div>
   <div class="blob" id="b2" style="width:850px;height:850px;background:#cfc0ff"></div>
   <div class="blob" id="b3" style="width:900px;height:900px;background:#b5ecd9"></div>
@@ -74,7 +97,25 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#f3eff4;font-fam
    CONFIG.cfg = textes de la vidéo, CONFIG.T = moments clés en secondes. */
 const CFG=window.CONFIG.cfg;
 const T=window.CONFIG.T;
-const REP=T.replays||[];   // débuts des replays (vidéo rejouée au ralenti)
+const REP=T.replays||[];
+const NUIT=window.CONFIG.theme==='nuit';if(NUIT)document.body.classList.add('nuit');
+const TH=NUIT?{act:'rgba(255,79,168,.16)',actB:'#ff4fa8',bord:'rgba(255,255,255,.14)',txt:'#fff',starOff:'rgba(255,255,255,.16)',starOffS:'rgba(255,255,255,.4)'}
+             :{act:'#fff4f7',actB:'#ff7aa0',bord:'#ece7f2',txt:'#16121f',starOff:'#ece7f2',starOffS:'#d6cfe0'};
+if(NUIT){ /* décor de nuit : ciel, étoiles, horizon néon, skyline éclairée, palmiers */
+  const R=(i)=>{const x=Math.sin(i*12.9898)*43758.5453;return x-Math.floor(x)};
+  let st='';for(let i=0;i<90;i++)st+=`<circle cx="${(R(i)*1080).toFixed(0)}" cy="${(R(i+300)*1100).toFixed(0)}" r="${(0.8+R(i+600)*1.8).toFixed(1)}" fill="#fff" opacity="${(0.25+R(i+900)*0.6).toFixed(2)}"/>`;
+  let bl='',win='',x=-20,i=0;while(x<1100){const w=50+R(i+50)*90,h=120+R(i+80)*260;bl+=`<rect x="${x}" y="${1920-130-h}" width="${w}" height="${h+130}" fill="#120a24"/>`;
+    for(let yy=1920-130-h+14;yy<1880;yy+=22)for(let xx=x+8;xx<x+w-10;xx+=16)if(R(xx*7+yy)>0.62)win+=`<rect x="${xx.toFixed(0)}" y="${yy.toFixed(0)}" width="7" height="10" fill="${['#ffd36b','#ff4fa8','#5ae1ff'][Math.floor(R(xx+yy*3)*3)]}" opacity="${(0.45+R(xx+yy)*0.5).toFixed(2)}"/>`;
+    if(R(i+7)>0.6)bl+=`<rect x="${x+6}" y="${1920-130-h-6}" width="${w-12}" height="5" fill="${R(i)>0.5?'#ff4fa8':'#5ae1ff'}" opacity=".9"/>`;x+=w+6;i++}
+  const palm=(px,py,sc,fl)=>`<g transform="translate(${px} ${py}) scale(${fl?-sc:sc} ${sc})" fill="#0a0414"><path d="M0 0 C6 -120 18 -230 60 -330 l14 4 C36 -226 24 -118 22 0z"/><g transform="translate(66 -330)"><path d="M0 0 q-110 -40 -200 30 q100 -20 200 -30z"/><path d="M0 0 q-70 -90 -180 -90 q100 30 180 90z"/><path d="M0 0 q10 -110 100 -150 q-60 70 -100 150z"/><path d="M0 0 q100 -60 200 -10 q-110 -10 -200 10z"/><path d="M0 0 q120 10 170 100 q-80 -60 -170 -100z"/><path d="M0 0 q-40 60 -40 160 q-10 -90 40 -160z"/></g></g>`;
+  document.getElementById('nuitbg').innerHTML=`<svg width="1080" height="1920" viewBox="0 0 1080 1920"><defs>
+   <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05030d"/><stop offset=".45" stop-color="#160733"/><stop offset=".72" stop-color="#3a0d57"/><stop offset=".86" stop-color="#a3176e"/><stop offset=".94" stop-color="#ff4f7b"/><stop offset="1" stop-color="#ff9b54"/></linearGradient>
+   <radialGradient id="lune" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe9f6"/><stop offset=".55" stop-color="#ff9ccf" stop-opacity=".55"/><stop offset="1" stop-color="#ff4fa8" stop-opacity="0"/></radialGradient></defs>
+   <rect width="1080" height="1920" fill="url(#ciel)"/><g id="etoiles">${st}</g>
+   <circle cx="860" cy="150" r="120" fill="url(#lune)" opacity=".55"/>
+   <g id="skyline">${bl}${win}</g>
+   <g id="palmiers">${palm(-40,1930,1.7)}${palm(1120,1930,1.6,1)}${palm(170,1950,1.05)}${palm(930,1960,1.0,1)}</g></svg>`;
+}   // débuts des replays (vidéo rejouée au ralenti)
 
 const $=id=>document.getElementById(id);
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
@@ -118,7 +159,7 @@ const star=i=>`<svg id="s${i}" viewBox="0 0 24 24"><path d="M12 1.8l3 6.5 7 .8-5
 const G0={x:40,y:600,w:1000,h:563,r:44,c:[22,20,28,1]};
 const G1={x:90,y:350,w:900,h:506,r:40,c:[22,20,28,1]};
 const BTN={x:270,y:880,w:540,h:140,r:70,c:[255,45,85,1]};
-const SUB={x:270,y:880,w:540,h:140,r:70,c:[24,20,32,1]};
+const SUB={x:270,y:880,w:540,h:140,r:70,c:(window.CONFIG.theme==='nuit')?[48,26,90,1]:[24,20,32,1]};
 const PT={x:60,y:900,w:960,h:320,r:44};
 const PQ={x:60,y:900,w:960,h:QH,r:44};
 const mixS=(A,B,k)=>{const o={};for(const p of ['x','y','w','h','r'])o[p]=lerp(A[p],B[p],k);if(A.c)o.c=A.c.map((v,i)=>lerp(v,B.c[i],k));return o};
@@ -139,6 +180,8 @@ window.render=function(t){
   if(!FITok){FIT=computeFit();FITok=document.fonts.status==='loaded';}
   [['b1',-200,-150],['b2',560,520],['b3',-250,1250]].forEach(([id,x,y],i)=>{const e=$(id);e.style.left=(x+Math.sin(t*.45+i*2)*70)+'px';e.style.top=(y+Math.cos(t*.35+i)*60)+'px'});
   renderHead(t);
+  if(NUIT){const sk=document.getElementById('skyline'),pm=document.getElementById('palmiers'),et=document.getElementById('etoiles');
+    if(sk)sk.setAttribute('transform',`translate(${Math.sin(t*.15)*14} 0)`);if(pm)pm.setAttribute('transform',`translate(${Math.sin(t*.22)*8} 0)`);if(et)et.setAttribute('opacity',(.75+.25*Math.sin(t*1.7)).toFixed(2));}
 
   /* ----- gameplay card ----- */
   const g=seq(t,[[T.move[0],T.move[1],G0,G1],[T.outro[0],T.outro[1],G1,BTN],[T.click+0.05,T.click+0.2,BTN,SUB]],G0);const S=g.st;
@@ -176,12 +219,12 @@ window.render=function(t){
     if(s.classList.contains('hl')){const k=+s.dataset.k;s.style.backgroundSize=`${eoCubic(prog(t,T.hl+k*0.3,T.hl+0.4+k*0.3))*100}% 100%`;}});
   const rev=prog(t,T.reveal+0.1,T.reveal+0.7);
   for(let i=0;i<3;i++){const r=$('r'+i);const q=prog(t,T.rows[i],T.rows[i]+.5);const good=GOOD.includes(i);
-    const act=t>=T.rows[i]&&t<(i<2?T.rows[i+1]:T.rowsEnd);r.style.borderColor=act?'#ff7aa0':'#ece7f2';r.style.background=act?'#fff4f7':'';
+    const act=t>=T.rows[i]&&t<(i<2?T.rows[i+1]:T.rowsEnd);r.style.borderColor=act?TH.actB:TH.bord;r.style.background=act?TH.act:'';
     r.style.opacity=eoCubic(q)*(good?1:lerp(1,.35,rev));r.style.filter=`blur(${(1-eoCubic(q))*12}px)`;
     r.style.transform=`translateY(${(1-eoBack(q))*40}px) scale(${(good?1+0.03*Math.sin(Math.PI*prog(t,T.reveal+.4,T.reveal+.75)):1)*(act?1.015:1)})`;
     if(ANS[i].img&&!good)r.style.filter+=` grayscale(${rev})`;
     if(good){if(ANS[i].img){$('f'+i).style.height=(eio(rev)*100)+'%';r.style.boxShadow=rev>0?`0 0 ${60*rev}px ${12*rev}px rgba(43,214,123,.55)`:'none';}
-      else{$('f'+i).style.width=(eio(rev)*100)+'%';$('x'+i).style.color=rev>.55?'#fff':'#16121f';}
+      else{$('f'+i).style.width=(eio(rev)*100)+'%';$('x'+i).style.color=rev>.55?'#fff':TH.txt;}
       if(rev>0)r.style.borderColor='#16b85c';
       const ck=prog(t,T.reveal+0.45,T.reveal+0.8);$('ck'+i).style.transform=`scale(${eoBack(ck)}) rotate(${lerp(-60,0,eoCubic(ck))}deg)`;$('ck'+i).style.opacity=ck>0?1:0;}}
 
@@ -196,7 +239,7 @@ window.render=function(t){
   const swap=[T.pause,T.resume,...REP].reduce((m,a)=>m+(t>=a&&t<a+.2?Math.sin(Math.PI*prog(t,a,a+.2)):0),0);
   Object.assign(P.style,{width:pw+'px',left:(540-pw/2)+'px',top:(S.y-31)+'px',opacity:show,filter:`blur(${(1-show)*10+swap*6}px)`,transform:`scale(${lerp(.8,1,eoBack(Math.min(1,show)))*(1+swap*0.08)})`});
   if(t>=T.pillStars&&t<T.resume){T.stars.forEach((st,i)=>{const sv=$('s'+i);if(!sv)return;const on=t>=st;const q=prog(t,st,st+.35);const path=sv.firstChild;
-      path.style.fill=on?'#ffc400':'#ece7f2';path.style.stroke=on?'#e0a800':'#d6cfe0';
+      path.style.fill=on?'#ffc400':TH.starOff;path.style.stroke=on?'#e0a800':TH.starOffS;
       let s=on?lerp(1.8,1,eoBack(q)):1;if(t>T.timeUp)s*=1+0.15*Math.max(0,Math.sin((t-T.timeUp)*26))*(1-prog(t,T.timeUp,T.timeUp+.3));
       sv.style.transform=`scale(${s}) rotate(${on?lerp(-40,0,eoCubic(q)):0}deg)`;sv.style.filter=on?'drop-shadow(0 0 8px rgba(255,196,0,.8))':'none';});}
   T.stars.forEach((st,i)=>{const tk=$('tk'+i);const kp=prog(t,st,st+.5);tk.style.opacity=kp>0&&kp<1?(1-kp):0;
