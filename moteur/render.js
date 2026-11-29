@@ -29,6 +29,8 @@ const { spawn } = require('child_process');
   const draw = t => page.evaluate(async ([t, s]) => {
     const im = document.getElementById('gimg');
     if (im.getAttribute('src') !== s) { im.src = s; await im.decode(); }
+    const bg = document.getElementById('bgimg');
+    if (bg && getComputedStyle(bg).display !== 'none' && bg.getAttribute('src') !== s) { bg.src = s; await bg.decode(); }
     window.render(t);
   }, [t, src(t)]);
 

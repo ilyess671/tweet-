@@ -69,8 +69,17 @@ body.nuit,.nuit #root{background:#07040f}
 .nuit .after{color:#c9b6ef}
 .nuit .tt{color:#fff;text-shadow:0 0 14px #ff4fa8}
 .nuit #logo{box-shadow:0 0 0 3px rgba(255,79,168,.7),0 0 60px rgba(255,79,168,.55)}
+
+/* ===== thèmes sombres « flous » ===== */
+#bgimg{position:absolute;left:-10%;top:-10%;width:120%;height:120%;object-fit:cover;display:none;filter:blur(70px) brightness(.36) saturate(1.25)}
+.flou #bgimg{display:block}
+.flou #root,.sombre #root{background:#08060e}
+.sombre .blob{opacity:.42;mix-blend-mode:normal;filter:blur(150px)}
+.sombre #b1{background:#c2185b !important}.sombre #b2{background:#5b21b6 !important}.sombre #b3{background:#0f766e !important}
+.flou .blob{opacity:.18}
 </style></head>
 <body><div id="root">
+  <img id="bgimg">
   <div id="nuitbg"></div>
   <div class="blob" id="b1" style="width:900px;height:900px;background:#ffb3c7"></div>
   <div class="blob" id="b2" style="width:850px;height:850px;background:#cfc0ff"></div>
@@ -98,8 +107,11 @@ body.nuit,.nuit #root{background:#07040f}
 const CFG=window.CONFIG.cfg;
 const T=window.CONFIG.T;
 const REP=T.replays||[];
-const NUIT=window.CONFIG.theme==='nuit';if(NUIT)document.body.classList.add('nuit');
-const TH=NUIT?{act:'rgba(255,79,168,.16)',actB:'#ff4fa8',bord:'rgba(255,255,255,.14)',txt:'#fff',starOff:'rgba(255,255,255,.16)',starOffS:'rgba(255,255,255,.4)'}
+const THEME=window.CONFIG.theme||'pastel';
+const NUIT=THEME==='nuit';
+if(THEME!=='pastel')document.body.classList.add('nuit');            // interface sombre (verre sombre, texte blanc)
+if(THEME==='sombre'||THEME==='flou'){document.body.classList.add(THEME);document.getElementById('nuitbg').style.display='none';}
+const TH=THEME!=='pastel'?{act:'rgba(255,79,168,.16)',actB:'#ff4fa8',bord:'rgba(255,255,255,.14)',txt:'#fff',starOff:'rgba(255,255,255,.16)',starOffS:'rgba(255,255,255,.4)'}
              :{act:'#fff4f7',actB:'#ff7aa0',bord:'#ece7f2',txt:'#16121f',starOff:'#ece7f2',starOffS:'#d6cfe0'};
 if(NUIT){ /* décor de nuit : ciel, étoiles, horizon néon, skyline éclairée, palmiers */
   const R=(i)=>{const x=Math.sin(i*12.9898)*43758.5453;return x-Math.floor(x)};
@@ -159,7 +171,7 @@ const star=i=>`<svg id="s${i}" viewBox="0 0 24 24"><path d="M12 1.8l3 6.5 7 .8-5
 const G0={x:40,y:600,w:1000,h:563,r:44,c:[22,20,28,1]};
 const G1={x:90,y:350,w:900,h:506,r:40,c:[22,20,28,1]};
 const BTN={x:270,y:880,w:540,h:140,r:70,c:[255,45,85,1]};
-const SUB={x:270,y:880,w:540,h:140,r:70,c:(window.CONFIG.theme==='nuit')?[48,26,90,1]:[24,20,32,1]};
+const SUB={x:270,y:880,w:540,h:140,r:70,c:((window.CONFIG.theme||'pastel')!=='pastel')?[48,26,90,1]:[24,20,32,1]};
 const PT={x:60,y:900,w:960,h:320,r:44};
 const PQ={x:60,y:900,w:960,h:QH,r:44};
 const mixS=(A,B,k)=>{const o={};for(const p of ['x','y','w','h','r'])o[p]=lerp(A[p],B[p],k);if(A.c)o.c=A.c.map((v,i)=>lerp(v,B.c[i],k));return o};
