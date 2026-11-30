@@ -28,6 +28,11 @@ import sfx as S  # noqa: E402
 
 FPS = 30
 STAR_GAPS = [1.2, 1.1, 1.0, 0.85, 0.7]       # écart entre les 6 étoiles (le tic-tac accélère)
+# variantes plus rythmées (--format=court / --format=moyen)
+FORMATS = {
+    'court': dict(pause=1.5, voix=1.1, blanc_max=0.5, blanc_garde=0.35, timer=0.75, fin=0.9),
+    'moyen': dict(pause=2.5, voix=1.0, blanc_max=0.8, blanc_garde=0.55, timer=1.0, fin=1.2),
+}
 DEFAUTS = {
     'duree_intro': 5.0,       # secondes de gameplay avant la pause
     'volume_jeu_db': 10,      # gain du son du jeu (les extraits sont souvent bas)
@@ -169,14 +174,15 @@ def edition(v, stt):
     ins = blancs ajoutés [(t, durée)] ; cuts = passages supprimés [(début, fin)] ; vit = vitesse de lecture.
     Format court : les blancs de plus de 0,5 s entre deux mots sont ramenés à 0,35 s et la voix passe à ×1,1."""
     adj = v.get('ajustements') or {}
-    court = v.get('format') == 'court'
+    F = FORMATS.get(v.get('format'))
+    court = F is not None
     ins = sorted((float(a), float(b)) for a, b in adj.get('silences') or [])
     cuts = [(float(a), float(b)) for a, b in (adj.get('coupes') or []) + ((adj.get('coupes_court') or []) if court else [])]
     if court or adj.get('compacter'):
         toks = [w for w in stt['words'] if w.get('type') != 'spacing']
         for p, q in zip(toks, toks[1:]):
-            if q['start'] - p['end'] > 0.5 and not any(p['end'] <= ts <= q['start'] for ts, _ in ins):
-                cuts.append((p['end'] + 0.2, q['start'] - 0.15))
+            if q['start'] - p['end'] > F['blanc_max'] and not any(p['end'] <= ts <= q['start'] for ts, _ in ins):
+                cuts.append((p['end'] + F['blanc_garde'] / 2, q['start'] - F['blanc_garde'] / 2))
     fus = []                                       # fusionne les coupes qui se chevauchent
     for a, b in sorted(cuts):
         if fus and a <= fus[-1][1]:
@@ -184,7 +190,7 @@ def edition(v, stt):
         else:
             fus.append((a, b))
     cuts = fus
-    return {'ins': ins, 'cuts': cuts, 'vit': float(v.get('voix_vitesse', 1.1 if court else 1.0))}
+    return {'ins': ins, 'cuts': cuts, 'vit': float(v.get('voix_vitesse', F['voix'] if court else 1.0))}
 
 
 def remap(E, t):
@@ -238,7 +244,7 @@ def minutage(v, R, reg, clip_len):
     T['headPlay'] = R['jouer'] + O1 - 0.1
     T['pillStars'] = R['fin_question'] + O1 + 0.1
     st = [T['pillStars'] + 0.3]
-    for g in [x * (0.75 if v.get('format') == 'court' else 1.0) for x in STAR_GAPS]:
+    for g in [x * FORMATS.get(v.get('format'), {}).get('timer', 1.0) for x in STAR_GAPS]:
         st.append(st[-1] + g)
     T['stars'] = st
     T['timeUp'] = st[-1] + 0.25
@@ -263,7 +269,7 @@ def minutage(v, R, reg, clip_len):
     T['outro'] = [R['avant_outro'] + O2 + 0.2, 0]
     T['outro'][1] = T['outro'][0] + 0.6
     T['click'] = R['abonne'] + O2
-    dur = R['fin'] + O2 + (0.9 if v.get('format') == 'court' else 1.5)
+    dur = R['fin'] + O2 + FORMATS.get(v.get('format'), {}).get('fin', 1.5)
     for k, d in ((v.get('ajustements') or {}).get('decalages') or {}).items():  # corrections ponctuelles
         if isinstance(T.get(k), list):
             T[k] = [x + float(d) for x in T[k]]
@@ -321,8 +327,8 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
         print(f'#{num:02d} déjà montée ({out.name}), je saute. (--force pour refaire)')
         return None
     reg = {**reg, **{k: v[k] for k in DEFAUTS if k in v}}
-    if v.get('format') == 'court' and 'duree_intro' not in v:
-        reg['duree_intro'] = 1.5                 # format court : pause dès 1,5 s
+    if v.get('format') in FORMATS and 'duree_intro' not in v:
+        reg['duree_intro'] = FORMATS[v['format']]['pause']   # pause plus tôt
     base = CACHE / f'{num:02d}'                  # la transcription est partagée entre variantes
     work = CACHE / f'{num:02d}{suf}'
     base.mkdir(parents=True, exist_ok=True); work.mkdir(parents=True, exist_ok=True)
@@ -351,7 +357,7 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
     cfg = {'num': num, 'label': v['titre_gameplay'], 'title': titre_mots(v),
            'answers': [reponse(rep[k]) for k in lettres],
            'good': [lettres.index(x) for x in re.findall(r'[ABC]', str(v['bonne_reponse']).upper())],  # « B » ou « B, C »
-           'court': v.get('format') == 'court'}
+           'court': v.get('format') in FORMATS}
     conf = {'cfg': cfg, 'T': T, 'duree': M['duree'], 'logo': f"file://{ROOT / 'assets' / 'logo.png'}",
             'theme': v.get('theme', reg.get('theme', 'pastel'))}   # 'pastel' ou 'nuit' (Vice City Night)
 

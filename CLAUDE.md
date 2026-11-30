@@ -55,6 +55,11 @@ fin raccourcie. Phrases à retirer seulement en court : `ajustements: {coupes_co
 Pour un script écrit pour le format court : pas de phrase de commentaire après la situation,
 révélation en une phrase, viser 25-30 s.
 
+Variante `--format=moyen` → `code-gta-vi-NN-moyen.mp4` : pause à 2,5 s, voix à vitesse normale, seuls
+les blancs > 0,8 s sont réduits, timer normal, même appel aux commentaires et mêmes `coupes_court`.
+L'utilisateur a trouvé la version courte « hyper rapide » : ne pas accélérer la voix sans demande.
+Réglages des variantes : `FORMATS` dans `build.py`.
+
 ## Replay façon télé (extraits trop courts)
 `suite_segments: [[4.0, 6.83, 1.0], [4.6, 6.83, 0.4], [5.0, 6.2, 0.2]]` = [début, fin, vitesse] dans
 l'extrait, joués à la suite : le 1er normalement, les suivants sont des replays (flash, étiquette
