@@ -48,7 +48,7 @@ fin_question, regarde, reponse, avant_outro, outro, abonne, surlignage).
 
 ## Format court (test de rétention)
 `python3 moteur/build.py NN --format=court` → `sorties/code-gta-vi-NN-court.mp4` (cache `.cache/NN-court`).
-Titre « Devine la suite 👀 » et gameplay visibles dès l'image 0, pause à 1,5 s, blancs de la voix > 0,5 s
+Titre « Code de GTA VI #N » et gameplay visibles dès l'image 0 (l'utilisateur veut toujours ce titre), pause à 1,5 s, blancs de la voix > 0,5 s
 ramenés à ~0,35 s, voix ×1,1, timer ×0,75, « Réponds A, B ou C en commentaire 👇 » pendant le timer,
 fin raccourcie. Phrases à retirer seulement en court : `ajustements: {coupes_court: [[4.30, 10.95]]}`
 (temps voix d'origine). Raison : vidéo 1 sur TikTok = 6,5 s de visionnage moyen sur 50 s, 1,2 % jusqu'au bout.

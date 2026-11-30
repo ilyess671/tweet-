@@ -143,7 +143,7 @@ const eoCubic=x=>1-Math.pow(1-clamp(x),3);
 const L=['A','B','C'],LC=['a','b','c'];
 
 const HEADS=[
- CFG.court?[-2,[["Devine",""],["la",""],["suite","pk"],["👀",""]]]:[0.05,[["Code",""],["de",""],["GTA VI","pk"],["#"+CFG.num,"pk"]]],
+ [CFG.court?-2:0.05,[["Code",""],["de",""],["GTA VI","pk"],["#"+CFG.num,"pk"]]],
  [CFG.court?T.move[1]:T.headSit,[["Dans",""],["cette",""],["situation…","pk"]]],
  [T.headQuiz,[["A,",""],["B",""],["ou",""],["C ?","pk"]]],
  [T.headPlay,[["À",""],["toi",""],["de",""],["jouer","pk"]]],
