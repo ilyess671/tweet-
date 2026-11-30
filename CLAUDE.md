@@ -46,6 +46,15 @@ Si un repère n'est pas trouvé, le forcer dans le bloc : `ajustements: {reperes
 (temps en secondes dans le fichier voix ; clés : debut, situation, A, B, C, C_fin, jouer,
 fin_question, regarde, reponse, avant_outro, outro, abonne, surlignage).
 
+## Format court (test de rétention)
+`python3 moteur/build.py NN --format=court` → `sorties/code-gta-vi-NN-court.mp4` (cache `.cache/NN-court`).
+Titre « Devine la suite 👀 » et gameplay visibles dès l'image 0, pause à 1,5 s, blancs de la voix > 0,5 s
+ramenés à ~0,35 s, voix ×1,1, timer ×0,75, « Réponds A, B ou C en commentaire 👇 » pendant le timer,
+fin raccourcie. Phrases à retirer seulement en court : `ajustements: {coupes_court: [[4.30, 10.95]]}`
+(temps voix d'origine). Raison : vidéo 1 sur TikTok = 6,5 s de visionnage moyen sur 50 s, 1,2 % jusqu'au bout.
+Pour un script écrit pour le format court : pas de phrase de commentaire après la situation,
+révélation en une phrase, viser 25-30 s.
+
 ## Replay façon télé (extraits trop courts)
 `suite_segments: [[4.0, 6.83, 1.0], [4.6, 6.83, 0.4], [5.0, 6.2, 0.2]]` = [début, fin, vitesse] dans
 l'extrait, joués à la suite : le 1er normalement, les suivants sont des replays (flash, étiquette

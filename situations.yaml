@@ -59,7 +59,8 @@ videos:
       [whispers] Regarde bien…
       [laughs] Réponse C ! Une folle hystérique lui crie dessus comme un petit con. Jason perd tous ses moyens, lol.
       [warm] Et toi, t'avais trouvé ? Abonne-toi pour la prochaine situation !
-    ajustements: {}
+    ajustements:
+      coupes_court: [[4.30, 10.95]]   # version courte : sans « Une voiture de luxe… le plan parfait »
 
   - numero: 3
     titre_gameplay: "Balade à vélo"

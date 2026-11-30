@@ -7,6 +7,7 @@ Usage :
     python3 moteur/build.py 3,7,9 --force # refait même si la vidéo existe déjà
     python3 moteur/build.py 12 --apercu   # planche d'images clés seulement (rapide, pour vérifier)
     python3 moteur/build.py 12 --reperes  # affiche juste les repères trouvés dans la voix
+    python3 moteur/build.py 12 --format=court   # version courte (accroche immédiate) → code-gta-vi-12-court.mp4
 
 Pour chaque vidéo : lit son bloc dans situations.yaml, transcrit la voix (ElevenLabs, mot par mot),
 calcule le minutage, extrait le gameplay, rend l'animation, génère les bruitages, mixe, et écrit
@@ -83,7 +84,7 @@ def transcrire(voix, work):
     return json.loads(cache.read_text())
 
 
-def reperes(stt, v):
+def reperes(stt, v, E=None):
     """Trouve dans la voix les moments clés. Renvoie un dict de temps (secondes dans le fichier voix)."""
     W = [w for w in stt['words'] if w.get('type') == 'word' and norm(w['text'])]
     N = [norm(w['text']) for w in W]
@@ -157,31 +158,62 @@ def reperes(stt, v):
     # phrase de commentaire entre le titre et A : le surlignage se déclenche au milieu
     r['surlignage'] = (r['titre_fin'] + r['avant_A']) / 2
     r.update({k: float(x) for k, x in force.items()})
-    # blancs ajoutés dans la voix (ajustements.silences) : tous les repères après sont décalés
-    S = silences(v)
-    sh = lambda t: t + sum(d for ts, d in S if t >= ts)
-    return {k: ([sh(x) for x in val] if isinstance(val, list) else sh(val)) for k, val in r.items()}
+    # montage de la voix (blancs ajoutés, passages coupés, vitesse) : tous les repères suivent
+    E = E or edition(v, stt)
+    m = lambda t: remap(E, t)
+    return {k: ([m(x) for x in val] if isinstance(val, list) else m(val)) for k, val in r.items()}
 
 
-def silences(v):
-    """[[temps dans la voix d'origine, durée du blanc], ...] triés."""
-    return sorted([float(a), float(b)] for a, b in ((v.get('ajustements') or {}).get('silences') or []))
+def edition(v, stt):
+    """Montage de la voix, en temps de la voix d'origine :
+    ins = blancs ajoutés [(t, durée)] ; cuts = passages supprimés [(début, fin)] ; vit = vitesse de lecture.
+    Format court : les blancs de plus de 0,5 s entre deux mots sont ramenés à 0,35 s et la voix passe à ×1,1."""
+    adj = v.get('ajustements') or {}
+    court = v.get('format') == 'court'
+    ins = sorted((float(a), float(b)) for a, b in adj.get('silences') or [])
+    cuts = [(float(a), float(b)) for a, b in (adj.get('coupes') or []) + ((adj.get('coupes_court') or []) if court else [])]
+    if court or adj.get('compacter'):
+        toks = [w for w in stt['words'] if w.get('type') != 'spacing']
+        for p, q in zip(toks, toks[1:]):
+            if q['start'] - p['end'] > 0.5 and not any(p['end'] <= ts <= q['start'] for ts, _ in ins):
+                cuts.append((p['end'] + 0.2, q['start'] - 0.15))
+    fus = []                                       # fusionne les coupes qui se chevauchent
+    for a, b in sorted(cuts):
+        if fus and a <= fus[-1][1]:
+            fus[-1] = (fus[-1][0], max(fus[-1][1], b))
+        else:
+            fus.append((a, b))
+    cuts = fus
+    return {'ins': ins, 'cuts': cuts, 'vit': float(v.get('voix_vitesse', 1.1 if court else 1.0))}
 
 
-def voix_avec_silences(voix, v, work):
-    S = silences(v)
-    if not S:
+def remap(E, t):
+    """Temps dans la voix d'origine → temps dans la voix montée."""
+    t2 = t + sum(d for ts, d in E['ins'] if t >= ts) - sum(max(0.0, min(b, t) - a) for a, b in E['cuts'])
+    return t2 / E['vit']
+
+
+def voix_editee(voix, E, work):
+    if not (E['ins'] or E['cuts'] or E['vit'] != 1.0):
         return voix
-    out = work / 'voix_silences.wav'
-    parts, flt, prev = [], [], 0.0
-    for k, (ts, d) in enumerate(S):
-        flt.append(f"[0:a]atrim={prev}:{ts},asetpts=PTS-STARTPTS[p{k}];aevalsrc=0:d={d}:s=44100[z{k}];")
-        parts += [f'[p{k}]', f'[z{k}]']; prev = ts
-    flt.append(f"[0:a]atrim={prev},asetpts=PTS-STARTPTS[p{len(S)}];")
-    parts.append(f'[p{len(S)}]')
+    out = work / 'voix_montee.wav'
+    fin = duree(voix)
+    garde, prev = [], 0.0                       # morceaux gardés (hors coupes)
+    for a, b in E['cuts']:
+        if a > prev: garde.append((prev, a))
+        prev = max(prev, b)
+    garde.append((prev, fin))
+    flt, parts, k = [], [], 0
+    for a, b in garde:
+        pts = [a] + [ts for ts, _ in E['ins'] if a < ts < b] + [b]
+        for x, y in zip(pts, pts[1:]):
+            flt.append(f"[0:a]atrim={x:.3f}:{y:.3f},asetpts=PTS-STARTPTS[p{k}];"); parts.append(f'[p{k}]'); k += 1
+            for ts, d in E['ins']:
+                if abs(ts - y) < 1e-6 and y < b:
+                    flt.append(f"aevalsrc=0:d={d}:s=44100[p{k}];"); parts.append(f'[p{k}]'); k += 1
     run(['ffmpeg', '-v', 'error', '-y', '-i', str(voix), '-filter_complex',
-         ''.join(flt) + ''.join(parts) + f'concat=n={len(parts)}:v=0:a=1,aformat=channel_layouts=mono:sample_rates=44100[a]',
-         '-map', '[a]', str(out)])
+         ''.join(flt) + ''.join(parts) + f"concat=n={len(parts)}:v=0:a=1,{atempo(E['vit'])},"
+         'aformat=channel_layouts=mono:sample_rates=44100[a]', '-map', '[a]', str(out)])
     return out
 
 
@@ -206,7 +238,7 @@ def minutage(v, R, reg, clip_len):
     T['headPlay'] = R['jouer'] + O1 - 0.1
     T['pillStars'] = R['fin_question'] + O1 + 0.1
     st = [T['pillStars'] + 0.3]
-    for g in STAR_GAPS:
+    for g in [x * (0.75 if v.get('format') == 'court' else 1.0) for x in STAR_GAPS]:
         st.append(st[-1] + g)
     T['stars'] = st
     T['timeUp'] = st[-1] + 0.25
@@ -231,7 +263,7 @@ def minutage(v, R, reg, clip_len):
     T['outro'] = [R['avant_outro'] + O2 + 0.2, 0]
     T['outro'][1] = T['outro'][0] + 0.6
     T['click'] = R['abonne'] + O2
-    dur = R['fin'] + O2 + 1.5
+    dur = R['fin'] + O2 + (0.9 if v.get('format') == 'court' else 1.5)
     for k, d in ((v.get('ajustements') or {}).get('decalages') or {}).items():  # corrections ponctuelles
         if isinstance(T.get(k), list):
             T[k] = [x + float(d) for x in T[k]]
@@ -279,21 +311,29 @@ def titre_mots(v):
 
 
 # ---------------------------------------------------------------- une vidéo
-def construire(v, reg, force=False, apercu=False, seulement_reperes=False):
+def construire(v, reg, force=False, apercu=False, seulement_reperes=False, variante=None):
     num = int(v['numero'])
-    out = SORTIES / f'code-gta-vi-{num:02d}.mp4'
+    suf = f'-{variante}' if variante else ''
+    if variante:
+        v = {**v, 'format': variante}
+    out = SORTIES / f'code-gta-vi-{num:02d}{suf}.mp4'
     if out.exists() and not (force or apercu or seulement_reperes):
         print(f'#{num:02d} déjà montée ({out.name}), je saute. (--force pour refaire)')
         return None
     reg = {**reg, **{k: v[k] for k in DEFAUTS if k in v}}
-    work = CACHE / f'{num:02d}'
-    work.mkdir(parents=True, exist_ok=True)
+    if v.get('format') == 'court' and 'duree_intro' not in v:
+        reg['duree_intro'] = 1.5                 # format court : pause dès 1,5 s
+    base = CACHE / f'{num:02d}'                  # la transcription est partagée entre variantes
+    work = CACHE / f'{num:02d}{suf}'
+    base.mkdir(parents=True, exist_ok=True); work.mkdir(parents=True, exist_ok=True)
     clip = trouve_fichier(num, ['video', 'gameplay'], {'.mov', '.mp4', '.mkv', '.webm'}, v.get('gameplay'))
     voix = trouve_fichier(num, ['voix', 'voice', 'audio'], {'.mp3', '.wav', '.m4a'}, v.get('voix'))
     print(f'#{num:02d} gameplay={clip.name} voix={voix.name}')
 
-    R = reperes(transcrire(voix, work), v)
-    voix = voix_avec_silences(voix, v, work)   # la voix utilisée au mixage (avec les blancs ajoutés)
+    stt = transcrire(voix, base)
+    E = edition(v, stt)
+    R = reperes(stt, v, E)
+    voix = voix_editee(voix, E, work)            # la voix utilisée au mixage (blancs, coupes, vitesse)
     if seulement_reperes:
         print(json.dumps({k: (round(x, 2) if isinstance(x, float) else [round(y, 2) for y in x]) for k, x in R.items()}, ensure_ascii=False, indent=1))
         return None
@@ -310,7 +350,8 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False):
         return str(x)
     cfg = {'num': num, 'label': v['titre_gameplay'], 'title': titre_mots(v),
            'answers': [reponse(rep[k]) for k in lettres],
-           'good': [lettres.index(x) for x in re.findall(r'[ABC]', str(v['bonne_reponse']).upper())]}  # « B » ou « B, C »
+           'good': [lettres.index(x) for x in re.findall(r'[ABC]', str(v['bonne_reponse']).upper())],  # « B » ou « B, C »
+           'court': v.get('format') == 'court'}
     conf = {'cfg': cfg, 'T': T, 'duree': M['duree'], 'logo': f"file://{ROOT / 'assets' / 'logo.png'}",
             'theme': v.get('theme', reg.get('theme', 'pastel'))}   # 'pastel' ou 'nuit' (Vice City Night)
 
@@ -372,7 +413,7 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False):
          '-map', '[v]', a('voix_placee.wav')])
     S.mix(evenements(T), M['duree'], a('bruitages.wav'))
     # sons de mème placés sur la voix : sons: [[temps dans la voix d'origine, 'vine_boom' ou fichier de entrees/], ...]
-    SIL = silences(v); sh = lambda t: t + sum(d for ts, d in SIL if t >= ts)
+    sh = lambda t: remap(E, t)
     memes = []
     for t0, nom in v.get('sons') or []:
         tv = sh(float(t0)); tv += M['O1'] if tv < M['coupe'] else M['O2']
@@ -417,8 +458,9 @@ def main():
     for n in parse_nums(args[0]):
         if n not in par_num:
             print(f'#{n:02d} absente de situations.yaml, je saute.'); continue
+        var = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--format=')), None)
         construire(par_num[n], reg, force='--force' in sys.argv, apercu='--apercu' in sys.argv,
-                   seulement_reperes='--reperes' in sys.argv)
+                   seulement_reperes='--reperes' in sys.argv, variante=var)
 
 
 if __name__ == '__main__':
