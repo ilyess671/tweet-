@@ -32,6 +32,8 @@ STAR_GAPS = [1.2, 1.1, 1.0, 0.85, 0.7]       # écart entre les 6 étoiles (le t
 FORMATS = {
     'court': dict(pause=1.5, voix=1.1, blanc_max=0.5, blanc_garde=0.35, timer=0.75, fin=0.9),
     'moyen': dict(pause=2.5, voix=1.0, blanc_max=0.8, blanc_garde=0.55, timer=1.0, fin=1.2),
+    # seul le début change : accroche dès l'image 0 + pause à 2,5 s ; voix, blancs, phrases et timer intacts
+    'debut': dict(pause=2.5, voix=1.0, blanc_max=None, timer=1.0, fin=1.5, garder_phrases=True),
 }
 DEFAUTS = {
     'duree_intro': 5.0,       # secondes de gameplay avant la pause
@@ -177,12 +179,13 @@ def edition(v, stt):
     F = FORMATS.get(v.get('format'))
     court = F is not None
     ins = sorted((float(a), float(b)) for a, b in adj.get('silences') or [])
-    cuts = [(float(a), float(b)) for a, b in (adj.get('coupes') or []) + ((adj.get('coupes_court') or []) if court else [])]
-    if court or adj.get('compacter'):
+    cuts = [(float(a), float(b)) for a, b in (adj.get('coupes') or []) + ((adj.get('coupes_court') or []) if court and not F.get('garder_phrases') else [])]
+    if (court and F.get('blanc_max')) or adj.get('compacter'):
         toks = [w for w in stt['words'] if w.get('type') != 'spacing']
         for p, q in zip(toks, toks[1:]):
-            if q['start'] - p['end'] > F['blanc_max'] and not any(p['end'] <= ts <= q['start'] for ts, _ in ins):
-                cuts.append((p['end'] + F['blanc_garde'] / 2, q['start'] - F['blanc_garde'] / 2))
+            bm, bg = (F or {}).get('blanc_max') or 0.5, (F or {}).get('blanc_garde', 0.35)
+            if q['start'] - p['end'] > bm and not any(p['end'] <= ts <= q['start'] for ts, _ in ins):
+                cuts.append((p['end'] + bg / 2, q['start'] - bg / 2))
     fus = []                                       # fusionne les coupes qui se chevauchent
     for a, b in sorted(cuts):
         if fus and a <= fus[-1][1]:

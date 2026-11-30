@@ -59,6 +59,9 @@ Variante `--format=moyen` → `code-gta-vi-NN-moyen.mp4` : pause à 2,5 s, voix 
 les blancs > 0,8 s sont réduits, timer normal, même appel aux commentaires et mêmes `coupes_court`.
 L'utilisateur a trouvé la version courte « hyper rapide » : ne pas accélérer la voix sans demande.
 Réglages des variantes : `FORMATS` dans `build.py`.
+Variante `--format=debut` → `code-gta-vi-NN-debut.mp4` : **seul le début change** (titre + gameplay visibles
+dès l'image 0, pause à 2,5 s max, appel aux commentaires pendant le timer) ; voix, blancs, phrases, timer
+intacts. C'est la version que l'utilisateur teste en premier (#2, publiée le 1er déc. à 12 h 30).
 
 ## Replay façon télé (extraits trop courts)
 `suite_segments: [[4.0, 6.83, 1.0], [4.6, 6.83, 0.4], [5.0, 6.2, 0.2]]` = [début, fin, vitesse] dans
