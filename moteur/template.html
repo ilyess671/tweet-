@@ -88,6 +88,10 @@ body.nuit,.nuit #root{background:#07040f}
 #bigh{position:absolute;left:40px;right:40px;z-index:9;text-align:center;pointer-events:none}
 #bigh .w{display:inline-block;margin:0 10px;font:900 74px/1.05 'Inter Tight';letter-spacing:-2px;color:#fff;
   -webkit-text-stroke:12px #111;paint-order:stroke fill;text-shadow:0 8px 0 #111}
+#bigh .br{display:block;height:14px}
+#bigh .xl{font-size:124px;line-height:1.12;color:#ff2d55;-webkit-text-stroke:14px #fff;text-shadow:0 10px 0 rgba(0,0,0,.35),0 0 40px rgba(255,45,85,.55);letter-spacing:-3px}
+#bigh .gold{font-size:116px;line-height:1.15;color:#ffd23f;-webkit-text-stroke:14px #111;text-shadow:0 9px 0 #111,0 0 36px rgba(255,210,63,.65);letter-spacing:-2px;position:relative;overflow:hidden}
+#bigh .sm{font-size:60px}
 #bigh .num{display:block;margin:0 auto 6px;font-size:190px;line-height:.95;color:#ff2d55;-webkit-text-stroke:16px #fff;text-shadow:0 10px 0 rgba(0,0,0,.35),0 0 40px rgba(255,45,85,.5)}
 #locks{position:absolute;left:60px;right:60px;top:1450px;z-index:5;display:flex;gap:24px;justify-content:center}
 #locks .lk{width:290px;height:150px;border-radius:34px;background:rgba(255,255,255,.75);border:3px solid #fff;box-shadow:0 20px 50px rgba(90,40,120,.22);
@@ -193,7 +197,7 @@ const star=i=>`<svg id="s${i}" viewBox="0 0 24 24"><path d="M12 1.8l3 6.5 7 .8-5
 const G0=CFG.accroche?{x:20,y:420,w:1040,h:960,r:40,c:[22,20,28,1]}:{x:40,y:600,w:1000,h:563,r:44,c:[22,20,28,1]};  // accroche : gameplay en grand au début
 const H2=CFG.hook2||null;   // {mots:[[mot,t,'num'|''],...], cible:[fx,fy], verrous:true}
 if(H2){document.getElementById('hook').style.display='none';
-  document.getElementById('bigh').innerHTML=H2.mots.map((m,i)=>`<span class="w ${m[2]||''}" id="bw${i}">${m[0]}</span>`).join('');
+  document.getElementById('bigh').innerHTML=H2.mots.map((m,i)=>m[0]==='br'?'<span class="br"></span>':`<span class="w ${m[2]||''}" id="bw${i}">${m[0]}</span>`).join('');
   if(H2.verrous!==false)document.getElementById('locks').innerHTML=['a','b','c'].map((k,i)=>`<div class="lk" id="lk${i}"><div class="sq ${k}">${'ABC'[i]}</div><span class="q">🔒</span></div>`).join('');}
 if(CFG.accroche){document.querySelector('#hook span').textContent=CFG.hook;document.getElementById('cta').querySelector('span').textContent='Commente A, B ou C 👇';}
 const G1={x:90,y:350,w:900,h:506,r:40,c:[22,20,28,1]};
@@ -306,9 +310,18 @@ window.render=function(t){
   /* ----- accroche visuelle v2 ----- */
   if(H2){const gone=1-prog(t,T.move[0]-0.15,T.move[0]+0.2);
     const bh=$('bigh');bh.style.top=(G0.y+G0.h*0.16)+'px';bh.style.opacity=gone;bh.style.filter=gone<1?`blur(${(1-gone)*12}px)`:'none';
-    H2.mots.forEach((m,i)=>{const e=$('bw'+i);const q=prog(t,m[1],m[1]+0.28);e.style.opacity=q>0?1:0;
-      e.style.transform=`scale(${q>0?lerp(1.6,1,eoBack(q)):0}) rotate(${m[2]==='num'?lerp(-8,-3,eoCubic(q)):0}deg)`;
-      if(m[2]==='num'){const v=Math.round(m[3]*eoCubic(prog(t,m[1],m[1]+0.7)));e.textContent=v+' %';}});
+    let stamp=0;
+    H2.mots.forEach((m,i)=>{if(m[0]==='br')return;const e=$('bw'+i);const k=m[2]||'';const q=prog(t,m[1],m[1]+(k==='xl'?0.22:0.32));
+      e.style.opacity=q>0?Math.min(1,q*3):0;
+      if(k==='xl'){e.style.transform=`scale(${q>0?lerp(2.8,1,eoBack(q)):0}) rotate(${lerp(-12,-3,eoCubic(q))}deg)`;
+        const sk=prog(t,m[1]+0.18,m[1]+0.5);if(sk>0&&sk<1)stamp=Math.max(stamp,(1-sk));}
+      else if(k==='gold'){e.style.transform=`translateY(${(1-eoBack(q))*90}px) scale(${lerp(.4,1,eoBack(q))})`;
+        const sh=prog(t,m[1]+0.35,m[1]+0.95);e.style.backgroundImage=sh>0&&sh<1?`linear-gradient(100deg,transparent ${sh*140-40}%,rgba(255,255,255,.95) ${sh*140-25}%,transparent ${sh*140-10}%)`:'none';
+        e.style.webkitBackgroundClip='text';}
+      else if(k==='num'){e.style.transform=`scale(${q>0?lerp(1.6,1,eoBack(q)):0}) rotate(${lerp(-8,-3,eoCubic(q))}deg)`;
+        e.textContent=Math.round(m[3]*eoCubic(prog(t,m[1],m[1]+0.7)))+' %';}
+      else{e.style.transform=`translate(${i<3?(1-eoCubic(q))*-160:0}px,${i<3?0:(1-eoBack(q))*40}px) scale(${lerp(.7,1,eoBack(q))})`;e.style.filter=q<1?`blur(${(1-q)*8}px)`:'none';}});
+    bh.style.transform=stamp>0?`translate(${Math.sin(t*97)*14*stamp}px,${Math.cos(t*83)*10*stamp}px)`:'none';
     // cartes verrouillées : visibles dès 0, légère flottaison, s'envolent vers la carte situation
     for(let i=0;i<3;i++){const e=$('lk'+i);if(!e)break;const inq=eoBack(prog(t,0.15+i*0.12,0.55+i*0.12));const out=eio(prog(t,T.move[0]+0.1+i*0.06,T.panelIn+0.1+i*0.06));
       const wig=t<T.pause?Math.sin(t*5+i*1.7)*6:0;const shk=(t>T.pause-0.9&&t<T.pause)?Math.sin(t*40+i)*4:0;
