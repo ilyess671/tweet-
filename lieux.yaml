@@ -10,6 +10,7 @@ reglages:
   volume_voix_db: 2
   volume_bruitages_db: -4
   question: "Dans quel coin de Leonida on est ?"   # texte affiché (par défaut pour chaque manche)
+  facecam: false          # true = écran partagé avec le youtubeur stickman en bas (ou option --facecam)
 
 # Lieux connus (réponses A/B/C) : position sur la carte. Ajouter ici les nouveaux lieux.
 endroits:
@@ -34,6 +35,7 @@ videos:
         masques: [[0.0, 0.72, 0.19, 1.0]]   # mini-carte du jeu (affiche « Centre-ville »)
         reponses: {A: Port Gellhorn, B: Vice City, C: Leonida Keys}
         bonne_reponse: B
+        choix_youtubeur: B    # (facultatif) ce que le stickman répond → « Je dis X ! » + réaction, score à la fin
         lieu: "Centre-ville"         # légende sous la photo épinglée
         pin: [830, 720]              # où la photo a été prise (drapeau) ; par défaut = la bonne réponse
       # ---- manches 2 à 5 PROVISOIRES (même extrait) : à remplacer par les vraies photos ----
@@ -42,6 +44,7 @@ videos:
         masques: [[0.0, 0.72, 0.19, 1.0]]
         reponses: {A: Ambrosia, B: Grassrivers, C: Vice City}
         bonne_reponse: C
+        choix_youtubeur: A    # (facultatif) ce que le stickman répond
         lieu: "Sous l'autoroute"
         pin: [815, 745]
       - video: geo-01.mp4
@@ -49,6 +52,7 @@ videos:
         masques: [[0.0, 0.72, 0.19, 1.0]]
         reponses: {A: Vice City, B: Mariana County, C: Lummox County}
         bonne_reponse: A
+        choix_youtubeur: A    # (facultatif) ce que le stickman répond
         lieu: "Carrefour"
         pin: [800, 760]
       - video: geo-01.mp4
@@ -56,6 +60,7 @@ videos:
         masques: [[0.0, 0.72, 0.19, 1.0]]
         reponses: {A: Kelly County, B: Vice City, C: Port Gellhorn}
         bonne_reponse: B
+        choix_youtubeur: B    # (facultatif) ce que le stickman répond
         lieu: "Rond-point"
         pin: [790, 790]
       - video: geo-01.mp4
@@ -63,6 +68,7 @@ videos:
         masques: [[0.0, 0.72, 0.19, 1.0]]
         reponses: {A: Leonard County, B: Leonida Keys, C: Vice City}
         bonne_reponse: C
+        choix_youtubeur: B    # (facultatif) ce que le stickman répond
         lieu: "Downtown"
         pin: [840, 700]
     script: |

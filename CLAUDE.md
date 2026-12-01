@@ -141,6 +141,13 @@ Pas de son du jeu. Titres en Barlow Condensed italique (côté GTA), panneaux vi
   phrase contenant **« combien »** (« Alors, t'en as eu combien sur cinq ? ») puis « abonne-toi ».
   Repère forcé : `ajustements: {reperes: {reponse_3: 40.1, lieu_2: 15.0, outro: 61.2}}` (temps dans la voix).
 - Maquettes : `design/geoguessr/` (v1, refusée : trop « carte pastel ») et `design/geoguessr-v2/` (validée).
+- **Facecam (écran partagé)** : `--facecam` (ou `facecam: true` dans `reglages`) → `ou-est-jason-NN-facecam.mp4`.
+  Le jeu en haut (1080×1240), en bas la facecam du youtubeur **stickman** (dessin de l'utilisateur
+  `design/stickman-reference.png`, redessiné en SVG dans `geo.html` pour l'animer) : cadre caméra (coins, REC qui
+  clignote, compteur, batterie, étiquette « ● GILY »). Il parle (tête + contour au rythme de la voix, `parole()` dans
+  `geo.py`), réfléchit pendant le timer (tête qui penche, 🤔), réagit à la réponse. Par manche, `choix_youtubeur: B`
+  (facultatif) → « Je dis B ! » avant la fin du timer, 🎉 et saut s'il a bon, 😤 et secousse sinon, et à la fin
+  « Moi : 3/5 · et toi ? ». Sans choix : 😮.
 
 ## Plus tard
 Publication automatique YouTube (puis TikTok).

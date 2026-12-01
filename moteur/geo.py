@@ -6,6 +6,7 @@ Usage :
     python3 moteur/geo.py 1 --reperes   # repères trouvés dans la voix
     python3 moteur/geo.py 1 --apercu    # planche de 8 images clés
     python3 moteur/geo.py 1 --force     # refait même si sorties/ou-est-jason-01.mp4 existe
+    python3 moteur/geo.py 1 --facecam   # écran partagé : youtubeur stickman en bas → ou-est-jason-01-facecam.mp4
 
 Entrées (dans entrees/) : une photo par manche (fichier donné par `photo:` dans lieux.yaml, ou image tirée
 d'un extrait avec `video:` + `photo_a:`), et la voix geo-voix-NN.mp3.
@@ -28,7 +29,24 @@ TAILLE_CARTE = [1176, 1469]
 KM_PAR_PX = 0.08            # échelle supposée de la carte (Leonida ≈ 100 km de haut)
 NOMBRES = {'un': 1, 'une': 1, '1': 1, 'premier': 1, 'deux': 2, '2': 2, 'trois': 3, '3': 3,
            'quatre': 4, '4': 4, 'cinq': 5, '5': 5}
-DEFAUTS = {'volume_voix_db': 2, 'volume_bruitages_db': -4, 'question': 'Dans quel coin de Leonida on est ?'}
+DEFAUTS = {'volume_voix_db': 2, 'volume_bruitages_db': -4, 'question': 'Dans quel coin de Leonida on est ?',
+           'facecam': False}   # facecam : écran partagé, le youtubeur stickman en bas
+
+
+def parole(wav, duree, fps=30):
+    """Volume de la voix image par image (0 à 1, lissé) : fait bouger la tête du stickman quand il parle."""
+    import numpy as np
+    raw = B.run_bytes(['ffmpeg', '-v', 'error', '-i', str(wav), '-ac', '1', '-ar', '6000', '-f', 's16le', '-'])
+    x = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768
+    n, hop = int(duree * fps), 6000 // fps
+    x = np.pad(x, (0, max(0, n * hop - len(x))))[:n * hop].reshape(n, hop)
+    rms = np.sqrt((x ** 2).mean(axis=1))
+    ref = np.percentile(rms[rms > 1e-4], 95) if (rms > 1e-4).any() else 1.0
+    v, out = 0.0, []
+    for e in np.clip(rms / ref, 0, 1):
+        v = v + (e - v) * (0.6 if e > v else 0.18)  # attaque rapide, retombée douce
+        out.append(round(float(v), 3))
+    return out
 
 
 # ---------------------------------------------------------------- repères dans la voix
@@ -179,14 +197,18 @@ def pin_de(rep, endroits):
 def construire(v, reg, endroits, force=False, apercu=False, seulement_reperes=False):
     num = int(v['numero'])
     reg = {**DEFAUTS, **reg, **{k: v[k] for k in DEFAUTS if k in v}}
-    out = SORTIES / f'ou-est-jason-{num:02d}.mp4'
+    if v.get('_facecam'):
+        reg['facecam'] = True
+    out = SORTIES / f"ou-est-jason-{num:02d}{'-facecam' if v.get('_facecam') else ''}.mp4"
     if out.exists() and not (force or apercu or seulement_reperes):
         print(f'#{num:02d} déjà montée ({out.name}), je saute. (--force pour refaire)')
         return None
-    work = CACHE / f'geo-{num:02d}'
+    work = CACHE / f"geo-{num:02d}{'-facecam' if v.get('_facecam') else ''}"
     work.mkdir(parents=True, exist_ok=True)
     voix = B.trouve_fichier(num, ['geo-voix'], {'.mp3', '.wav', '.m4a'}, v.get('voix'))
-    stt = B.transcrire(voix, work)
+    base = CACHE / f'geo-{num:02d}'                # la transcription est partagée entre variantes
+    base.mkdir(parents=True, exist_ok=True)
+    stt = B.transcrire(voix, base)
     R = reperes(stt, v)
     if seulement_reperes:
         print(json.dumps(R, ensure_ascii=False, indent=1, default=lambda x: round(x, 2)))
@@ -200,26 +222,13 @@ def construire(v, reg, endroits, force=False, apercu=False, seulement_reperes=Fa
         bonne = 'ABC'.index(str(man['bonne_reponse']).strip().upper())
         drapeau = man.get('pin') or reps[bonne][1]
         dist = [round(math.dist(p, drapeau) * KM_PAR_PX) for _, p in reps]
-        manches.append({'photo': f'file://{img}', 'noms': [n for n, _ in reps], 'pins': [p for _, p in reps],
+        choix = man.get('choix_youtubeur')
+        manches.append({'choix': 'ABC'.index(str(choix).strip().upper()) if choix else None, 'photo': f'file://{img}', 'noms': [n for n, _ in reps], 'pins': [p for _, p in reps],
                         'bonne': bonne, 'drapeau': drapeau, 'lieu': man.get('lieu', ''), 'km': dist,
                         'pan': man.get('pan', [0.3, 0.6]), 'question': man.get('question', reg['question'])})
     conf = {'template': 'geo.html', 'T': T, 'duree': duree, 'num': num, 'manches': manches,
             'carte': f'file://{CARTE}', 'taille': TAILLE_CARTE, 'logo': f"file://{ROOT / 'assets' / 'logo.png'}",
-            'precharger': [m['photo'] for m in manches]}
-    (work / 'config.json').write_text(json.dumps(conf, ensure_ascii=False, indent=1))
-
-    if apercu:
-        m1, m2 = T['manches'][0], T['manches'][min(1, len(T['manches']) - 1)]
-        clefs = [1.0, m1['pins'][-1] + 0.6, m1['etoiles'][2] + 0.1, m1['reveal'] + 0.6, m1['reveal'] + 2.8,
-                 m2['start'] + 0.9, T['outro'] + 2.0, T['click'] + 0.5]
-        B.run(['node', str(MOTEUR / 'render.js'), str(work), '--apercu', ','.join(f'{x:.2f}' for x in clefs)])
-        planche = SORTIES / 'apercus' / f'apercu-geo-{num:02d}.png'
-        planche.parent.mkdir(parents=True, exist_ok=True)
-        B.run(['ffmpeg', '-v', 'error', '-y', '-i', str(work / 'apercu_%04d.png'),
-               '-vf', 'scale=360:640,tile=4x2:padding=8:color=0x14121e', '-frames:v', '1', str(planche)])
-        print(f'#{num:02d} aperçu : {planche}')
-        return planche
-
+            'precharger': [m['photo'] for m in manches], 'facecam': bool(reg['facecam'])}
     a = lambda n: str(work / n)
     flt, labels = [], []
     for i, (d, f, o) in enumerate(morceaux):      # morceaux de voix placés (le timer s'insère entre eux)
@@ -230,6 +239,22 @@ def construire(v, reg, endroits, force=False, apercu=False, seulement_reperes=Fa
     B.run(['ffmpeg', '-v', 'error', '-y', '-i', str(voix), '-filter_complex',
            ''.join(flt) + ''.join(labels) + f"amix=inputs={len(labels)}:normalize=0,aformat=channel_layouts=stereo,"
            f"aresample=48000,apad,atrim=0:{duree:.3f}[v]", '-map', '[v]', a('voix_placee.wav')])
+    if conf['facecam']:
+        conf['parole'] = parole(work / 'voix_placee.wav', duree)
+    (work / 'config.json').write_text(json.dumps(conf, ensure_ascii=False))
+
+    if apercu:
+        m1, m2 = T['manches'][0], T['manches'][min(1, len(T['manches']) - 1)]
+        clefs = [1.0, m1['pins'][-1] + 0.6, m1['etoiles'][2] + 0.1, m1['reveal'] + 0.6, m1['reveal'] + 2.8,
+                 m2['start'] + 0.9, T['outro'] + 2.0, T['click'] + 0.5]
+        B.run(['node', str(MOTEUR / 'render.js'), str(work), '--apercu', ','.join(f'{x:.2f}' for x in clefs)])
+        planche = SORTIES / 'apercus' / f"apercu-geo-{num:02d}{'-facecam' if v.get('_facecam') else ''}.png"
+        planche.parent.mkdir(parents=True, exist_ok=True)
+        B.run(['ffmpeg', '-v', 'error', '-y', '-i', str(work / 'apercu_%04d.png'),
+               '-vf', 'scale=360:640,tile=4x2:padding=8:color=0x14121e', '-frames:v', '1', str(planche)])
+        print(f'#{num:02d} aperçu : {planche}')
+        return planche
+
     S.mix(evenements(T), duree, a('bruitages.wav'))
     print(f"#{num:02d} rendu de l'animation ({duree:.1f} s)…")
     B.run(['node', str(MOTEUR / 'render.js'), str(work)])
@@ -252,7 +277,7 @@ def main():
     for n in B.parse_nums(args[0]):
         if n not in par_num:
             print(f'#{n:02d} absente de lieux.yaml, je saute.'); continue
-        construire(par_num[n], reg, endroits, force='--force' in sys.argv, apercu='--apercu' in sys.argv,
+        construire({**par_num[n], '_facecam': '--facecam' in sys.argv}, reg, endroits, force='--force' in sys.argv, apercu='--apercu' in sys.argv,
                    seulement_reperes='--reperes' in sys.argv)
 
 

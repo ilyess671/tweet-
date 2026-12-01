@@ -54,6 +54,13 @@ def run(cmd, **kw):
     return r.stdout
 
 
+def run_bytes(cmd):
+    r = subprocess.run(cmd, capture_output=True)
+    if r.returncode:
+        raise RuntimeError(f"Échec : {' '.join(map(str, cmd))}\n{r.stderr[-2000:]}")
+    return r.stdout
+
+
 def norm(w):
     w = unicodedata.normalize('NFD', w.lower())
     w = ''.join(c for c in w if unicodedata.category(c) != 'Mn')
