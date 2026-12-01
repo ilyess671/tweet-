@@ -118,5 +118,18 @@ l'utilisateur**), `flou` (gameplay flouté et assombri, cartes en verre sombre �
 il change d'avis, rendu ~8 min), `sombre` (taches de couleur sur fond noir), `nuit` (Vice City : skyline,
 palmiers — refusé). Ne pas changer de thème sans demande.
 
+## Format « histoire d'horreur » (écran partagé, stickman en ombre)
+Autre format, indépendant du quiz : `moteur/histoire/` (build.py, scenes.html, render.js).
+- Entrées : `entrees/<nom>/voix.mp3` (voix ElevenLabs de l'utilisateur) + `entrees/<nom>/stickman.jpg` (le narrateur).
+- `python3 moteur/histoire/build.py entrees/<nom>` → `sorties/histoire-<nom>.mp4` (4 rendus en parallèle, ~25 min
+  pour 4 min). `--apercu=12,45.5,…` → images `.cache/histoire-<nom>/apercu_XX.jpg`.
+- Haut : l'image du narrateur ; ses yeux sont détourés (`yeux.png`) pour cligner, regarder, rougir, briller.
+- Bas : scènes de stickmen en ombre (corps noir, contour gris, yeux blancs), dessinées en canvas dans `SHOTS`
+  (scenes.html), chacune calée sur un repère de la voix (`REPERES` dans build.py, phrase cherchée dans la
+  transcription). Une nouvelle histoire = nouveaux repères + nouveaux plans (les objets/poses sont réutilisables).
+- Sous-titres mot à mot au milieu (blanc ; les paroles de « la voix » en rouge : `QUOTES`). Bruitages synthétisés
+  (drone, grésillements, cœur, bips, impacts, grincement, stingers) dans `mixer()`.
+- Première vidéo : `horreur` (Léa et le babyphone).
+
 ## Plus tard
 Publication automatique YouTube (puis TikTok).
