@@ -45,6 +45,9 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#f3eff4;font-fam
 .tt{position:absolute;z-index:8;font:900 40px 'Inter Tight';color:#111;letter-spacing:-1px}
 .cursor{position:absolute;width:84px;height:84px;z-index:12}
 #cta{position:absolute;left:0;right:0;z-index:6;text-align:center;font:800 40px 'Inter Tight';color:#16121f;letter-spacing:-.5px;opacity:0}
+#hook{position:absolute;left:0;right:0;top:294px;z-index:6;text-align:center;opacity:0;font:800 38px 'Inter Tight';letter-spacing:-.5px;color:#ff2d55}
+#hook span{display:inline-block;background:#fff;border-radius:999px;padding:10px 30px;box-shadow:0 10px 30px rgba(255,45,85,.25);border:3px solid #ff2d55}
+.nuit #hook span{background:rgba(16,8,34,.82)}
 #cta span{display:inline-block;background:#fff;border-radius:999px;padding:14px 30px;box-shadow:0 10px 30px rgba(90,40,120,.18)}
 .nuit #cta{color:#fff}.nuit #cta span{background:rgba(16,8,34,.82);border:2px solid rgba(255,79,168,.6)}
 #logo{position:absolute;left:410px;top:560px;width:260px;height:260px;border-radius:50%;overflow:hidden;z-index:5;border:8px solid #fff;background:#000;box-shadow:0 30px 70px rgba(90,40,120,.30),0 0 0 3px rgba(255,45,149,.25)}
@@ -100,6 +103,7 @@ body.nuit,.nuit #root{background:#07040f}
   </div>
   <div id="logo"><img id="logoimg"></div>
   <div class="after" id="after">Une nouvelle situation très vite 👀</div>
+  <div id="hook"><span></span></div>
   <div id="cta"><span>Réponds A, B ou C en commentaire 👇</span></div>
   <div id="ticks"></div><div id="spk"></div>
   <svg class="cursor" id="cursor" viewBox="0 0 24 24"><path d="M5 2l14 9-6 1.5 3.5 7-2.8 1.4-3.5-7L5 18z" fill="#111" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>
@@ -172,7 +176,8 @@ let sp='';for(let i=0;i<26;i++)sp+=`<div class="sp" id="sp${i}" style="backgroun
 const star=i=>`<svg id="s${i}" viewBox="0 0 24 24"><path d="M12 1.8l3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7L1 9.1l7-.8z" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
 
 /* ---------- géométries ---------- */
-const G0={x:40,y:600,w:1000,h:563,r:44,c:[22,20,28,1]};
+const G0=CFG.accroche?{x:20,y:420,w:1040,h:960,r:40,c:[22,20,28,1]}:{x:40,y:600,w:1000,h:563,r:44,c:[22,20,28,1]};  // accroche : gameplay en grand au début
+if(CFG.accroche){document.querySelector('#hook span').textContent=CFG.hook;document.getElementById('cta').querySelector('span').textContent='Commente A, B ou C 👇';}
 const G1={x:90,y:350,w:900,h:506,r:40,c:[22,20,28,1]};
 const BTN={x:270,y:880,w:540,h:140,r:70,c:[255,45,85,1]};
 const SUB={x:270,y:880,w:540,h:140,r:70,c:((window.CONFIG.theme||'pastel')!=='pastel')?[48,26,90,1]:[24,20,32,1]};
@@ -212,7 +217,8 @@ window.render=function(t){
     transform:`perspective(1800px) rotateY(${ry}deg) rotateX(${rx}deg) rotateZ(${rz}deg) scale(${sc})`});
   const im=$('gimg');const frozen=t>=T.pause&&t<T.resume;
   const punch=t<T.pause?0:(t<T.resume?eoCubic(prog(t,T.pause,T.pause+.3)):1-eoCubic(prog(t,T.resume,T.resume+.35)));
-  im.style.transform=`scale(${1+0.06*punch})`;
+  const kb=CFG.accroche&&t>=T.pause&&t<T.resume?0.12*eoCubic(prog(t,T.pause,T.resume)):0;   // zoom lent sur l'image figée
+  im.style.transform=`scale(${1+0.06*punch+kb})`;
   im.style.filter=frozen?`saturate(${lerp(1,.75,punch)}) contrast(1.06)`:'none';
   const imo=1-prog(t,T.outro[0],T.outro[0]+.2);im.style.opacity=imo;im.style.filter+=imo<1?` blur(${(1-imo)*14}px)`:'';
   $('gflash').style.opacity=t<T.pause?0:.95*(1-eoCubic(prog(t,T.pause,T.pause+.35)))+(t>=T.resume?.6*(1-eoCubic(prog(t,T.resume,T.resume+.25))):0)+REP.reduce((m,x)=>m+(t>=x?.8*(1-eoCubic(prog(t,x,x+.3))):0),0);
@@ -271,9 +277,12 @@ window.render=function(t){
   lg.style.opacity=eoCubic(lp);lg.style.filter=lp<1?`blur(${(1-eoCubic(lp))*12}px)`:'none';
   lg.style.transform=`translateY(${(1-eoBack(lp))*40}px) rotate(${lerp(-12,0,eoCubic(lp))}deg) scale(${lerp(.5,1,eoBack(lp))*(1+0.07*Math.sin(Math.PI*prog(t,T.click+0.1,T.click+0.45)))})`;
   /* ----- appel aux commentaires (format court) pendant le timer ----- */
-  if(CFG.court){const c=$('cta');const k=prog(t,T.pillStars,T.pillStars+.45)*(1-prog(t,T.resume,T.resume+.3));
+  if(CFG.accroche){const h=$('hook');const o=1-prog(t,T.move[0]-0.1,T.move[0]+0.25);
+    h.style.opacity=o;h.style.filter=o<1?`blur(${(1-o)*10}px)`:'none';h.style.transform=`scale(${1+0.035*Math.sin(t*7)})`;}
+  const ctaA=CFG.accroche?T.rows[0]+0.5:T.pillStars;
+  if(CFG.court){const c=$('cta');const k=prog(t,ctaA,ctaA+.45)*(1-prog(t,T.resume,T.resume+.3));
     c.style.top=(900+PQ.h+34)+'px';c.style.opacity=k;c.style.filter=`blur(${(1-k)*10}px)`;
-    c.style.transform=`translateY(${(1-eoBack(prog(t,T.pillStars,T.pillStars+.45)))*30}px) scale(${1+0.03*Math.sin(t*6)*k})`;}
+    c.style.transform=`translateY(${(1-eoBack(prog(t,ctaA,ctaA+.45)))*30}px) scale(${1+0.03*Math.sin(t*6)*k})`;}
   /* ----- cursor ----- */
   const cu=eio(prog(t,T.click-0.6,T.click-0.1));const cur=$('cursor');cur.style.opacity=t>T.click-0.7&&t<T.click+0.9?1:0;
   cur.style.left=lerp(860,600,cu)+'px';cur.style.top=lerp(1300,930,cu)+'px';cur.style.transform=`scale(${press<0?.82:1})`;

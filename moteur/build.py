@@ -34,6 +34,8 @@ FORMATS = {
     'moyen': dict(pause=2.5, voix=1.0, blanc_max=0.8, blanc_garde=0.55, timer=1.0, fin=1.2),
     # seul le début change : accroche dès l'image 0 + pause à 2,5 s ; voix, blancs, phrases et timer intacts
     'debut': dict(pause=2.5, voix=1.0, blanc_max=None, timer=1.0, fin=1.5, garder_phrases=True),
+    # debut + gameplay en grand au début, phrase d'accroche, zoom sur l'image figée, appel aux commentaires plus tôt
+    'accroche': dict(pause=2.5, voix=1.0, blanc_max=None, timer=1.0, fin=1.5, garder_phrases=True, accroche=True),
 }
 DEFAUTS = {
     'duree_intro': 5.0,       # secondes de gameplay avant la pause
@@ -360,7 +362,9 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
     cfg = {'num': num, 'label': v['titre_gameplay'], 'title': titre_mots(v),
            'answers': [reponse(rep[k]) for k in lettres],
            'good': [lettres.index(x) for x in re.findall(r'[ABC]', str(v['bonne_reponse']).upper())],  # « B » ou « B, C »
-           'court': v.get('format') in FORMATS}
+           'court': v.get('format') in FORMATS,
+           'accroche': FORMATS.get(v.get('format'), {}).get('accroche', False),
+           'hook': v.get('accroche_texte', 'Personne ne devine la suite 👀')}
     conf = {'cfg': cfg, 'T': T, 'duree': M['duree'], 'logo': f"file://{ROOT / 'assets' / 'logo.png'}",
             'theme': v.get('theme', reg.get('theme', 'pastel'))}   # 'pastel' ou 'nuit' (Vice City Night)
 
