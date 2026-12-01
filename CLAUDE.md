@@ -118,23 +118,29 @@ l'utilisateur**), `flou` (gameplay flouté et assombri, cartes en verre sombre �
 il change d'avis, rendu ~8 min), `sombre` (taches de couleur sur fond noir), `nuit` (Vice City : skyline,
 palmiers — refusé). Ne pas changer de thème sans demande.
 
-## Série « Où est Jason ? » (façon GeoGuessr)
-Blocs dans **`lieux.yaml`** (numérotation à part). **Une photo fixe, pas de vidéo** (demande de l'utilisateur) :
-`entrees/geo-photo-NN.jpg` (ou .png), sinon image tirée de l'extrait `entrees/geo-NN.mp4` à `photo_a` ;
-voix `entrees/geo-voix-NN.mp3`.
-`python3 moteur/build.py NN --geo` (+ `--reperes`, `--apercu`, `--format=…`) → `sorties/ou-est-jason-NN.mp4`
-(cache `.cache/geo-NN`). **Fond = la carte de Leonida floutée dès l'image 0** (`assets/carte-leonida.jpg`,
-noms effacés) ; titre « Où est Jason ? #N » et photo visibles dès l'image 0, voix à 1,2 s (`duree_intro`).
-**Timer = 6 étoiles, une par seconde (6 s pile)** → la voix dit « six secondes ». Ensuite la photo et le quiz
-s'effacent, la carte devient nette, la caméra vole jusqu'au lieu, la zone se colore, le repère tombe, la photo
-s'épingle au-dessus (légende `lieu`) et le nom s'affiche en gros ; la carte se refloute pour la fin (logo, S'abonner).
-Appel aux commentaires toujours pendant le timer. Pas de son du jeu.
-- Bloc `geo:` : `nom`, `lieu`, `pin: [x, y]`, `zone: [[x, y], …]` (pixels de la carte 1176×1469), `zoom` (1,9).
-- `masques: [[x0, y0, x1, y1]]` (fractions de l'image) floute la mini-carte du jeu sur la photo, qui donne souvent la réponse
-  (« Centre-ville ») : **toujours vérifier la mini-carte**.
-- Voix : « Où est Jason ? » puis la question mot pour mot (champ `situation`), « A : … », « B : … », « C : … »,
-  « À toi de jouer … six secondes », « Regarde bien », « Réponse X », « Et toi, t'avais trouvé ? Abonne-toi… ».
-- Maquette des idées (collection de lieux, mode « pin » en commentaires) : `design/geoguessr/`.
+## Série « Où est Jason ? » (façon GeoGuessr + GTA, validée sur maquette v2)
+Moteur à part : **`moteur/geo.py`** + **`moteur/geo.html`** (le moteur Code de GTA VI n'est pas touché).
+`python3 moteur/geo.py NN` (ou `build.py NN --geo`), `--reperes`, `--apercu`, `--force` → `sorties/ou-est-jason-NN.mp4`
+(cache `.cache/geo-NN`). Blocs dans **`lieux.yaml`**, numérotation à part.
+**5 lieux (manches) par vidéo, score sur 5** (choix de l'utilisateur). **Photos fixes, pas de vidéo** : par manche
+`photo:` (fichier de `entrees/`, 16:9 conseillé) ou `video:` + `photo_a:` (image tirée d'un extrait). Voix : `entrees/geo-voix-NN.mp3`.
+Déroulé d'une manche : bandeau « LIEU k/5 » → photo plein écran qui défile lentement + boussole + petite carte et
+bouton vert « DEVINE » + question en bas → la carte s'agrandit, repères A/B/C (avec noms) qui tombent sur les lettres
+lues → **timer = 6 étoiles de recherche GTA, une par seconde (6 s)** + barre jaune → la carte passe en plein écran :
+drapeau à damier, mauvaises réponses grisées reliées en pointillés avec la distance (`KM_PAR_PX` = 0,08 km/px,
+estimation), photo épinglée (légende `lieu`), bandeau doré « RÉPONSE X ! », panneau « +1 point si t'as dit X » et
+barre des 5 manches. Fin : récap des 5 photos sur la carte, « T'en as eu combien sur 5 ? », logo + S'abonner cliqué.
+Pas de son du jeu. Titres en Barlow Condensed italique (côté GTA), panneaux violet nuit, rose/orange Vice City.
+- Manche : `reponses: {A: Port Gellhorn, …}` (noms de `endroits`, ou `{nom:, pin: [x, y]}`), `bonne_reponse`,
+  `lieu`, `pin` (où la photo a été prise = drapeau ; défaut : la bonne réponse), `masques`, `pan: [0.3, 0.6]`, `question`.
+- `endroits:` en tête de `lieux.yaml` = position des lieux sur `assets/carte-leonida.jpg` (1176×1469, noms effacés).
+- `masques: [[x0, y0, x1, y1]]` (fractions de l'image) floute la mini-carte du jeu, qui donne souvent la réponse
+  (« Centre-ville ») : **toujours vérifier la mini-carte**. Le haut de la photo (HUD du jeu) est rogné.
+- Voix (un seul MP3) : intro, puis pour chaque manche **« Lieu numéro k »** (→ nouveau lieu), « A : … B : … C : … »
+  (facultatif : sinon les repères tombent seuls), **« Réponse X ! … »** (→ le timer s'insère juste avant) ; fin avec une
+  phrase contenant **« combien »** (« Alors, t'en as eu combien sur cinq ? ») puis « abonne-toi ».
+  Repère forcé : `ajustements: {reperes: {reponse_3: 40.1, lieu_2: 15.0, outro: 61.2}}` (temps dans la voix).
+- Maquettes : `design/geoguessr/` (v1, refusée : trop « carte pastel ») et `design/geoguessr-v2/` (validée).
 
 ## Plus tard
 Publication automatique YouTube (puis TikTok).

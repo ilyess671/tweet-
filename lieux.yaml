@@ -1,44 +1,81 @@
 # ============================================================================
-#  OÙ EST JASON ? — série façon GeoGuessr sur la carte de Leonida
-#  Fichiers attendus dans entrees/ :  geo-photo-NN.jpg (ou .png)  et  geo-voix-NN.mp3
-#  (sans photo, l'image est tirée de l'extrait geo-NN.mp4 à la seconde photo_a)
-#  python3 moteur/build.py NN --geo   →  sorties/ou-est-jason-NN.mp4
-#  Coordonnées (zone, pin) en pixels de assets/carte-leonida.jpg (1176×1469, sans noms).
+#  OÙ EST JASON ? — façon GeoGuessr sur la carte de Leonida : 5 lieux par vidéo, score sur 5
+#  python3 moteur/geo.py NN   (ou build.py NN --geo)  →  sorties/ou-est-jason-NN.mp4
+#  Entrées : une photo par manche (photo: fichier de entrees/, ou video: + photo_a: seconde de l'extrait)
+#            + la voix entrees/geo-voix-NN.mp3
+#  Positions en pixels de assets/carte-leonida.jpg (1176×1469, sans noms).
 # ============================================================================
 
 reglages:
-  duree_intro: 1.2         # secondes avant que la voix démarre (photo et titre visibles dès l'image 0)
-  volume_jeu_db: 10
   volume_voix_db: 2
   volume_bruitages_db: -4
-  revelation_apres: 2.3   # la carte s'ouvre, vole jusqu'au lieu, puis « Réponse X »
+  question: "Dans quel coin de Leonida on est ?"   # texte affiché (par défaut pour chaque manche)
+
+# Lieux connus (réponses A/B/C) : position sur la carte. Ajouter ici les nouveaux lieux.
+endroits:
+  Vice City: [830, 720]
+  Vice Beach: [1010, 690]
+  Port Gellhorn: [255, 365]
+  Leonida Keys: [300, 1300]
+  Grassrivers: [520, 1110]
+  Ambrosia: [610, 440]
+  Mt. Kalaga: [560, 260]
+  Lummox County: [600, 190]
+  Kelly County: [450, 480]
+  Leonard County: [790, 420]
+  Mariana County: [460, 1070]
 
 videos:
 
   - numero: 1
-    titre_gameplay: "Photo mystère"
-    photo_a: 1.0                                 # image tirée de l'extrait (pas de geo-photo-01)
-    masques: [[0.0, 0.72, 0.19, 1.0]]          # mini-carte du jeu (affiche « Centre-ville ») floutée
-    situation: "Dans quel coin de Leonida on est ?"
-    reponses:
-      A: "Port Gellhorn"
-      B: "Vice City"
-      C: "Leonida Keys"
-    bonne_reponse: B
-    geo:
-      nom: "Vice City"
-      lieu: "Centre-ville"
-      pin: [830, 720]
-      zoom: 1.9
-      zone: [[760,560],[840,520],[900,560],[920,640],[960,600],[1000,540],[1040,560],[1060,700],[1050,830],[1000,860],[960,820],[900,820],[860,880],[820,960],[760,990],[720,920],[740,840],[700,760],[720,660]]
+    manches:
+      - video: geo-01.mp4            # photo tirée de l'extrait à 1 s
+        photo_a: 1.0
+        masques: [[0.0, 0.72, 0.19, 1.0]]   # mini-carte du jeu (affiche « Centre-ville »)
+        reponses: {A: Port Gellhorn, B: Vice City, C: Leonida Keys}
+        bonne_reponse: B
+        lieu: "Centre-ville"         # légende sous la photo épinglée
+        pin: [830, 720]              # où la photo a été prise (drapeau) ; par défaut = la bonne réponse
+      # ---- manches 2 à 5 PROVISOIRES (même extrait) : à remplacer par les vraies photos ----
+      - video: geo-01.mp4
+        photo_a: 6.0
+        masques: [[0.0, 0.72, 0.19, 1.0]]
+        reponses: {A: Ambrosia, B: Grassrivers, C: Vice City}
+        bonne_reponse: C
+        lieu: "Sous l'autoroute"
+        pin: [815, 745]
+      - video: geo-01.mp4
+        photo_a: 8.5
+        masques: [[0.0, 0.72, 0.19, 1.0]]
+        reponses: {A: Vice City, B: Mariana County, C: Lummox County}
+        bonne_reponse: A
+        lieu: "Carrefour"
+        pin: [800, 760]
+      - video: geo-01.mp4
+        photo_a: 10.5
+        masques: [[0.0, 0.72, 0.19, 1.0]]
+        reponses: {A: Kelly County, B: Vice City, C: Port Gellhorn}
+        bonne_reponse: B
+        lieu: "Rond-point"
+        pin: [790, 790]
+      - video: geo-01.mp4
+        photo_a: 13.0
+        masques: [[0.0, 0.72, 0.19, 1.0]]
+        reponses: {A: Leonard County, B: Leonida Keys, C: Vice City}
+        bonne_reponse: C
+        lieu: "Downtown"
+        pin: [840, 700]
     script: |
-      [mysterious] Où est Jason ?
-      [whispers] Dans quel coin de Leonida on est ?
-      A : Port Gellhorn.
-      B : Vice City.
-      C : Leonida Keys.
-      [excited] À toi de jouer ! T'as six secondes.
-      [whispers] Regarde bien…
-      [excited] Réponse B ! Vice City, en plein centre-ville. [sarcastic] Bon, les gratte-ciel, ça aidait un peu.
-      [warm] Et toi, t'avais trouvé ? Abonne-toi pour le prochain lieu !
+      [mysterious] Où est Jason ? Cinq lieux… [excited] combien tu vas en trouver ?
+      Lieu numéro un. A : Port Gellhorn. B : Vice City. C : Leonida Keys. [whispers] T'as six secondes.
+      [excited] Réponse B ! Vice City, en plein centre-ville.
+      Lieu numéro deux. A : Ambrosia. B : Grassrivers. C : Vice City.
+      [laughs] Réponse C ! Encore Vice City, sous l'autoroute.
+      Lieu numéro trois. A : Vice City. B : Mariana County. C : Lummox County.
+      [sarcastic] Réponse A ! Toujours Vice City, Jason sort jamais de chez lui.
+      Lieu numéro quatre. A : Kelly County. B : Vice City. C : Port Gellhorn.
+      [excited] Réponse B ! Le rond-point de Vice City.
+      Lieu numéro cinq. A : Leonard County. B : Leonida Keys. C : Vice City.
+      [mysterious] Réponse C ! Vice City, évidemment.
+      [warm] Alors, t'en as eu combien sur cinq ? Dis-le en commentaire, et abonne-toi pour la prochaine partie !
     ajustements: {}

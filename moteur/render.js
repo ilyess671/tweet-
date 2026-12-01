@@ -1,4 +1,4 @@
-// Rendu image par image du modèle d'animation (moteur/template.html) vers une vidéo muette.
+// Rendu image par image d'un modèle d'animation (moteur/template.html, ou conf.template ex. geo.html) vers une vidéo muette.
 // Usage : node moteur/render.js <dossier-de-travail> [--apercu t1,t2,...]
 //   <dossier-de-travail> contient config.json et les images intro/, suite/, freeze.jpg (écrits par build.py)
 //   --apercu : n'écrit que quelques images PNG (apercu_XX.png) au lieu de la vidéo.
@@ -12,10 +12,10 @@ const { spawn } = require('child_process');
   const conf = JSON.parse(fs.readFileSync(path.join(work, 'config.json'), 'utf8'));
   const FPS = 30, DUR = conf.duree;
   const { pause, resume } = conf.T;
-  const NI = conf.images.intro, NS = conf.images.suite;
+  const NI = conf.images ? conf.images.intro : 0, NS = conf.images ? conf.images.suite : 0;
   const pad = n => String(n).padStart(4, '0');
   const src = t => {
-    if (conf.fixe) return `file://${work}/freeze.jpg`;   // série géo : une photo fixe
+    if (!conf.images) return null;                    // modèle sans gameplay vidéo (série géo : photos fixes)
     if (t < pause) return `file://${work}/intro/${pad(Math.min(NI, Math.floor(t * FPS + 1e-6) + 1))}.jpg`;
     if (t < resume) return `file://${work}/freeze.jpg`;
     return `file://${work}/suite/${pad(Math.min(NS, Math.floor((t - resume) * FPS + 1e-6) + 1))}.jpg`;
@@ -24,18 +24,17 @@ const { spawn } = require('child_process');
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
   await page.addInitScript(c => { window.CONFIG = c; }, conf);
-  await page.goto('file://' + path.join(__dirname, 'template.html'));
+  await page.goto('file://' + path.join(__dirname, conf.template || 'template.html'));
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
-  // images fixes (carte de Leonida, photo du lieu) chargées avant la 1re image
+  // images fixes (carte de Leonida, photos des lieux…) chargées avant la 1re image
   await page.evaluate(async () => {
-    const urls = [...document.images].map(i => i.src).filter(Boolean);
-    const g = window.CONFIG.cfg.geo; if (g) urls.push(g.photo);
+    const urls = [...document.images].map(i => i.src).filter(Boolean).concat(window.CONFIG.precharger || []);
     await Promise.all(urls.map(u => { const im = new Image(); im.src = u; return im.decode().catch(() => {}); }));
   });
   const draw = t => page.evaluate(async ([t, s]) => {
     const im = document.getElementById('gimg');
-    if (im.getAttribute('src') !== s) { im.src = s; await im.decode(); }
+    if (im && s && im.getAttribute('src') !== s) { im.src = s; await im.decode(); }
     const bg = document.getElementById('bgimg');
     if (bg && getComputedStyle(bg).display !== 'none' && bg.getAttribute('src') !== s) { bg.src = s; await bg.decode(); }
     window.render(t);

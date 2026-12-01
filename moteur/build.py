@@ -8,7 +8,7 @@ Usage :
     python3 moteur/build.py 12 --apercu   # planche d'images clés seulement (rapide, pour vérifier)
     python3 moteur/build.py 12 --reperes  # affiche juste les repères trouvés dans la voix
     python3 moteur/build.py 12 --format=court   # version courte (accroche immédiate) → code-gta-vi-12-court.mp4
-    python3 moteur/build.py 1 --geo             # série « Où est Jason ? » (lieux.yaml) → ou-est-jason-01.mp4
+    python3 moteur/build.py 1 --geo             # série « Où est Jason ? » (lieux.yaml, moteur/geo.py)
 
 Pour chaque vidéo : lit son bloc dans situations.yaml, transcrit la voix (ElevenLabs, mot par mot),
 calcule le minutage, extrait le gameplay, rend l'animation, génère les bruitages, mixe, et écrit
@@ -107,10 +107,6 @@ def reperes(stt, v, E=None):
 
     r = {'debut': W[0]['start'], 'fin': W[-1]['end']}
     i_sit = find(lambda i: 'situation' in N[i])
-    if i_sit is None and v.get('geo'):           # « Où est Jason ? Dans quel coin… » : le titre suit directement
-        t0 = norm(v['situation'].split()[0])
-        k0 = find(lambda i: N[i] == t0, 1)
-        i_sit = k0 - 1 if k0 else None
     if i_sit is None:
         raise RuntimeError('« situation » introuvable dans la voix')
     r['situation'] = W[i_sit]['start']
@@ -251,14 +247,11 @@ def minutage(v, R, reg, clip_len):
     T['rowsEnd'] = max(R['C_fin'], R['jouer'] - 0.25) + O1
     T['headPlay'] = R['jouer'] + O1 - 0.1
     T['pillStars'] = R['fin_question'] + O1 + 0.1
-    if v.get('geo'):                              # série géo : 6 étoiles, une par seconde = 6 s pile
-        st = [T['pillStars'] + 1.0 + k for k in range(6)]
-    else:
-        st = [T['pillStars'] + 0.3]
-        for g in [x * FORMATS.get(v.get('format'), {}).get('timer', 1.0) for x in STAR_GAPS]:
-            st.append(st[-1] + g)
+    st = [T['pillStars'] + 0.3]
+    for g in [x * FORMATS.get(v.get('format'), {}).get('timer', 1.0) for x in STAR_GAPS]:
+        st.append(st[-1] + g)
     T['stars'] = st
-    T['timeUp'] = st[-1] + (0.1 if v.get('geo') else 0.25)
+    T['timeUp'] = st[-1] + 0.25
     T['headWatch'] = T['timeUp'] + 0.2
     T['resume'] = T['timeUp'] + 0.4
     # 2e partie de la voix (« Regarde bien… » → fin), calée sur le gameplay si revelation_a est donné
@@ -277,8 +270,6 @@ def minutage(v, R, reg, clip_len):
     else:
         O2 = max(O2, T['resume'] + reg['revelation_apres'] - R['reponse'])
     T['reveal'] = R['reponse'] + O2 - 0.05
-    if v.get('geo'):                              # la carte remplace « la suite » : vol vers le lieu avant la réponse
-        T['fly'] = [T['resume'] + 0.45, min(T['resume'] + 1.9, T['reveal'] - 0.15)]
     T['outro'] = [R['avant_outro'] + O2 + 0.2, 0]
     T['outro'][1] = T['outro'][0] + 0.6
     T['click'] = R['abonne'] + O2
@@ -315,13 +306,6 @@ def evenements(T):
     return E
 
 
-def evenements_geo(T):
-    """Bruitages de la carte : ouverture, vol vers le lieu, repère qui tombe, photo qui s'accroche."""
-    r = T['reveal']
-    return [(T['fly'][0] - 0.05, S.whoosh(0.9, 0.45)), (T['fly'][1] - 0.1, S.soft_swish(0.16)),
-            (r + 0.3, S.pop(900, 250, 0.1, 0.45)), (r + 0.6, S.bubble(0.45))]
-
-
 def atempo(sp):
     """Chaîne de filtres atempo (chacun doit rester entre 0,5 et 2)."""
     f = []
@@ -329,15 +313,6 @@ def atempo(sp):
         f.append(0.5); sp /= 0.5
     f.append(sp)
     return ','.join(f'atempo={x:.4f}' for x in f)
-
-
-def masquer(vf, boites):
-    """Floute des zones de l'image (fractions [x0, y0, x1, y1] de l'image 1280×720), ex. la mini-carte du jeu."""
-    for x0, y0, x1, y1 in boites or []:
-        X, Y = int(x0 * 1280) // 2 * 2, int(y0 * 720) // 2 * 2
-        W, H = int((x1 - x0) * 1280) // 2 * 2, int((y1 - y0) * 720) // 2 * 2
-        vf += f",split=2[m][b];[b]crop={W}:{H}:{X}:{Y},boxblur=22:4[bb];[m][bb]overlay={X}:{Y}"
-    return vf
 
 
 def titre_mots(v):
@@ -351,33 +326,18 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
     suf = f'-{variante}' if variante else ''
     if variante:
         v = {**v, 'format': variante}
-    geo = bool(v.get('_geo'))
-    out = SORTIES / (f'ou-est-jason-{num:02d}{suf}.mp4' if geo else f'code-gta-vi-{num:02d}{suf}.mp4')
+    out = SORTIES / f'code-gta-vi-{num:02d}{suf}.mp4'
     if out.exists() and not (force or apercu or seulement_reperes):
         print(f'#{num:02d} déjà montée ({out.name}), je saute. (--force pour refaire)')
         return None
     reg = {**reg, **{k: v[k] for k in DEFAUTS if k in v}}
     if v.get('format') in FORMATS and 'duree_intro' not in v:
         reg['duree_intro'] = FORMATS[v['format']]['pause']   # pause plus tôt
-    if geo:
-        reg['volume_suite_db'] = -90             # pas de son du jeu pendant la carte
-    pre = 'geo-' if geo else ''
-    base = CACHE / f'{pre}{num:02d}'             # la transcription est partagée entre variantes
-    work = CACHE / f'{pre}{num:02d}{suf}'
+    base = CACHE / f'{num:02d}'                  # la transcription est partagée entre variantes
+    work = CACHE / f'{num:02d}{suf}'
     base.mkdir(parents=True, exist_ok=True); work.mkdir(parents=True, exist_ok=True)
-    photo = None
-    if geo:                                      # série géo : une photo fixe (fichier, ou image tirée de l'extrait)
-        reg['volume_jeu_db'] = -90
-        reg['duree_intro'] = float(v.get('duree_intro', 1.2))
-        v = {**v, 'pause_a': reg['duree_intro'], 'suite_segments': [[0, 10, 1]]}
-        try:
-            photo = trouve_fichier(num, ['geo-photo'], {'.jpg', '.jpeg', '.png', '.webp'}, v.get('photo'))
-            clip = photo
-        except FileNotFoundError:
-            clip = trouve_fichier(num, ['geo'], {'.mov', '.mp4', '.mkv', '.webm'}, v.get('gameplay'))
-    else:
-        clip = trouve_fichier(num, ['video', 'gameplay'], {'.mov', '.mp4', '.mkv', '.webm'}, v.get('gameplay'))
-    voix = trouve_fichier(num, ['geo-voix'] if geo else ['voix', 'voice', 'audio'], {'.mp3', '.wav', '.m4a'}, v.get('voix'))
+    clip = trouve_fichier(num, ['video', 'gameplay'], {'.mov', '.mp4', '.mkv', '.webm'}, v.get('gameplay'))
+    voix = trouve_fichier(num, ['voix', 'voice', 'audio'], {'.mp3', '.wav', '.m4a'}, v.get('voix'))
     print(f'#{num:02d} gameplay={clip.name} voix={voix.name}')
 
     stt = transcrire(voix, base)
@@ -387,7 +347,7 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
     if seulement_reperes:
         print(json.dumps({k: (round(x, 2) if isinstance(x, float) else [round(y, 2) for y in x]) for k, x in R.items()}, ensure_ascii=False, indent=1))
         return None
-    T, M = minutage(v, R, reg, 10.0 if geo else duree(clip))
+    T, M = minutage(v, R, reg, duree(clip))
     lettres = 'ABC'
     rep = v['reponses']
 
@@ -401,30 +361,17 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
     cfg = {'num': num, 'label': v['titre_gameplay'], 'title': titre_mots(v),
            'answers': [reponse(rep[k]) for k in lettres],
            'good': [lettres.index(x) for x in re.findall(r'[ABC]', str(v['bonne_reponse']).upper())],  # « B » ou « B, C »
-           'court': v.get('format') in FORMATS or geo, 'cta': v.get('format') in FORMATS or geo,
-           'serie': 'Où est Jason ?' if geo else 'Code de GTA VI'}
-    if geo:
-        g = v['geo']
-        cfg['geo'] = {'carte': f"file://{ROOT / 'assets' / 'carte-leonida.jpg'}", 'taille': [1176, 1469],
-                      'zone': g['zone'], 'pin': g['pin'], 'nom': g['nom'], 'lieu': g.get('lieu', ''),
-                      'zoom': float(g.get('zoom', 1.9)), 'photo': f"file://{work / 'freeze.jpg'}"}
+           'court': v.get('format') in FORMATS}
     conf = {'cfg': cfg, 'T': T, 'duree': M['duree'], 'logo': f"file://{ROOT / 'assets' / 'logo.png'}",
             'theme': v.get('theme', reg.get('theme', 'pastel'))}   # 'pastel' ou 'nuit' (Vice City Night)
 
     # images du gameplay (intro, image figée, suite)
-    sig = f"{clip.stat().st_mtime}-{M['intro_start']}-{M['pause_a']}-{M['segs']}-{M['suite_len']:.2f}-{v.get('masques')}-{v.get('photo_a')}"
+    sig = f"{clip.stat().st_mtime}-{M['intro_start']}-{M['pause_a']}-{M['segs']}-{M['suite_len']:.2f}"
     ancien = (work / 'images.sig').read_text() if (work / 'images.sig').exists() else ''
-    if geo and ancien != sig:
+    if ancien != sig:
         for d in ('intro', 'suite'):
             shutil.rmtree(work / d, ignore_errors=True); (work / d).mkdir()
-        vf = masquer('scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720', v.get('masques'))
-        src = ['-i', str(clip)] if photo else ['-ss', str(v.get('photo_a', 1.0)), '-i', str(clip)]
-        run(['ffmpeg', '-v', 'error', '-y', *src, '-frames:v', '1', '-vf', vf, '-q:v', '2', str(work / 'freeze.jpg')])
-        (work / 'images.sig').write_text(sig)
-    elif ancien != sig:
-        for d in ('intro', 'suite'):
-            shutil.rmtree(work / d, ignore_errors=True); (work / d).mkdir()
-        vf = masquer('fps=30,scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720', v.get('masques'))
+        vf = 'fps=30,scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720'
         run(['ffmpeg', '-v', 'error', '-y', '-ss', str(M['intro_start']), '-i', str(clip), '-t', str(T['pause']),
              '-vf', vf, '-q:v', '3', str(work / 'intro' / '%04d.jpg')])
         run(['ffmpeg', '-v', 'error', '-y', '-ss', str(M['pause_a']), '-i', str(clip), '-frames:v', '1',
@@ -438,17 +385,14 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
                 n += 1; f.rename(work / 'suite' / f'{n:04d}.jpg')
             shutil.rmtree(tmp)
         (work / 'images.sig').write_text(sig)
-    conf['fixe'] = geo                           # render.js : la photo seule, du début à la fin
     conf['images'] = {'intro': len(list((work / 'intro').glob('*.jpg'))), 'suite': len(list((work / 'suite').glob('*.jpg')))}
     (work / 'config.json').write_text(json.dumps(conf, ensure_ascii=False, indent=1))
 
     if apercu:
         clefs = [1.5, T['pause'] + 0.2, T['wordT'][-1] + 0.5, T['rows'][2] + 0.6, T['stars'][2] + 0.1,
                  T['resume'] + 0.8, T['reveal'] + 1.2, T['click'] + 0.6]
-        if geo:
-            clefs[5] = (T['fly'][0] + T['fly'][1]) / 2
         run(['node', str(MOTEUR / 'render.js'), str(work), '--apercu', ','.join(f'{x:.2f}' for x in clefs)])
-        planche = SORTIES / 'apercus' / f'apercu-{pre}{num:02d}{suf}.png'
+        planche = SORTIES / 'apercus' / f'apercu-{num:02d}.png'
         planche.parent.mkdir(parents=True, exist_ok=True)
         run(['ffmpeg', '-v', 'error', '-y', '-i', str(work / 'apercu_%04d.png'),
              '-vf', 'scale=360:640,tile=4x2:padding=8:color=0x14121e', '-frames:v', '1', str(planche)])
@@ -457,22 +401,18 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
 
     # son : intro du jeu, suite du jeu, voix en 2 morceaux, bruitages
     a = lambda n: str(work / n)
-    if geo:
-        for n in ('jeu_intro.wav', 'jeu_suite.wav'):
-            run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', '1', a(n)])
-    else:
-        run(['ffmpeg', '-v', 'error', '-y', '-ss', str(M['intro_start']), '-i', str(clip), '-t', str(T['pause']), '-vn',
-             '-ac', '2', '-ar', '48000', '-af', f"afade=t=out:st={max(0, T['pause'] - 0.03):.3f}:d=0.03", a('jeu_intro.wav')])
+    run(['ffmpeg', '-v', 'error', '-y', '-ss', str(M['intro_start']), '-i', str(clip), '-t', str(T['pause']), '-vn',
+         '-ac', '2', '-ar', '48000', '-af', f"afade=t=out:st={max(0, T['pause'] - 0.03):.3f}:d=0.03", a('jeu_intro.wav')])
     # son du jeu pendant la suite : 1er segment (au besoin ralenti), silence pendant les replays
     parts = []
-    for k, (sa, sb, sp) in enumerate([] if geo else M['segs']):
+    for k, (sa, sb, sp) in enumerate(M['segs']):
         pk = a(f'jeu_seg{k}.wav'); parts.append(pk)
         if k == 0:
             run(['ffmpeg', '-v', 'error', '-y', '-ss', str(sa), '-t', str(sb - sa), '-i', str(clip), '-vn', '-ac', '2', '-ar', '48000',
                  '-af', atempo(sp) + ',afade=t=in:d=0.03', pk])
         else:
             run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', f'{(sb - sa) / sp:.3f}', pk])
-    if parts: run(['ffmpeg', '-v', 'error', '-y', *[x for pk in parts for x in ('-i', pk)], '-filter_complex',
+    run(['ffmpeg', '-v', 'error', '-y', *[x for pk in parts for x in ('-i', pk)], '-filter_complex',
          ''.join(f'[{k}:a]' for k in range(len(parts))) + f"concat=n={len(parts)}:v=0:a=1,atrim=0:{M['suite_len']:.3f},"
          f"afade=t=out:st={max(0, M['suite_len'] - 0.5):.3f}:d=0.5[a]", '-map', '[a]', a('jeu_suite.wav')])
     d1, d2, c = int(M['O1'] * 1000), int((M['coupe'] + M['O2']) * 1000), M['coupe']
@@ -481,7 +421,7 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
          f"[0:a]atrim={c:.3f},asetpts=PTS-STARTPTS,afade=t=in:d=0.05,adelay={d2}|{d2}[v2];"
          f"[v1][v2]amix=inputs=2:normalize=0,aformat=channel_layouts=stereo,aresample=48000,apad,atrim=0:{M['duree']:.3f}[v]",
          '-map', '[v]', a('voix_placee.wav')])
-    S.mix(evenements(T) + (evenements_geo(T) if geo else []), M['duree'], a('bruitages.wav'))
+    S.mix(evenements(T), M['duree'], a('bruitages.wav'))
     # sons de mème placés sur la voix : sons: [[temps dans la voix d'origine, 'vine_boom' ou fichier de entrees/], ...]
     sh = lambda t: remap(E, t)
     memes = []
@@ -519,13 +459,16 @@ def parse_nums(s):
 
 
 def main():
+    if '--geo' in sys.argv:                      # série « Où est Jason ? » : moteur à part (moteur/geo.py)
+        import geo
+        sys.argv.remove('--geo')
+        return geo.main()
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     if not args:
         print(__doc__); sys.exit(1)
-    geo = '--geo' in sys.argv
-    data = yaml.safe_load((ROOT / ('lieux.yaml' if geo else 'situations.yaml')).read_text())
+    data = yaml.safe_load((ROOT / 'situations.yaml').read_text())
     reg = {**DEFAUTS, **(data.get('reglages') or {})}
-    par_num = {int(v['numero']): {**v, '_geo': geo} for v in data['videos']}
+    par_num = {int(v['numero']): v for v in data['videos']}
     for n in parse_nums(args[0]):
         if n not in par_num:
             print(f'#{n:02d} absente de situations.yaml, je saute.'); continue
