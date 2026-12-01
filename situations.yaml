@@ -140,6 +140,7 @@ videos:
   - numero: 6
     titre_gameplay: "Vente au garage"
     pause_a: 4.0                # le couple sort du garage
+    duree_intro: 4.0            # commence sur la voiture + le menu de vente (meilleure accroche)
     revelation_a: 5.25          # une pièce de la voiture vole et percute Jason
     situation: "Jason et Lucia vendent leur voiture au garage."
     surligne: [vendent, leur, voiture]
