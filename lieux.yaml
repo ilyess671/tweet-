@@ -1,0 +1,43 @@
+# ============================================================================
+#  OÙ EST JASON ? — série façon GeoGuessr sur la carte de Leonida
+#  Fichiers attendus dans entrees/ :  geo-NN.mov (ou .mp4)  et  geo-voix-NN.mp3
+#  python3 moteur/build.py NN --geo   →  sorties/ou-est-jason-NN.mp4
+#  Coordonnées (zone, pin) en pixels de assets/carte-leonida.jpg (1176×1469, sans noms).
+# ============================================================================
+
+reglages:
+  duree_intro: 5
+  volume_jeu_db: 10
+  volume_voix_db: 2
+  volume_bruitages_db: -4
+  revelation_apres: 2.3   # la carte s'ouvre, vole jusqu'au lieu, puis « Réponse X »
+
+videos:
+
+  - numero: 1
+    titre_gameplay: "Balade de nuit"
+    pause_a: 4.5
+    masques: [[0.0, 0.72, 0.19, 1.0]]          # mini-carte du jeu (affiche « Centre-ville ») floutée
+    situation: "Dans quel coin de Leonida roule Jason ?"
+    reponses:
+      A: "Port Gellhorn"
+      B: "Vice City"
+      C: "Leonida Keys"
+    bonne_reponse: B
+    geo:
+      nom: "Vice City"
+      lieu: "Centre-ville"
+      pin: [830, 720]
+      zoom: 1.9
+      zone: [[760,560],[840,520],[900,560],[920,640],[960,600],[1000,540],[1040,560],[1060,700],[1050,830],[1000,860],[960,820],[900,820],[860,880],[820,960],[760,990],[720,920],[740,840],[700,760],[720,660]]
+    script: |
+      [mysterious] Où est Jason ?
+      [whispers] Dans quel coin de Leonida roule Jason ?
+      A : Port Gellhorn.
+      B : Vice City.
+      C : Leonida Keys.
+      [excited] À toi de jouer ! T'as cinq secondes.
+      [whispers] Regarde bien…
+      [excited] Réponse B ! Vice City, en plein centre-ville. [sarcastic] Bon, les gratte-ciel, ça aidait un peu.
+      [warm] Et toi, t'avais trouvé ? Abonne-toi pour le prochain lieu !
+    ajustements: {}

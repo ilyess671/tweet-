@@ -50,6 +50,21 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#f3eff4;font-fam
 #logo{position:absolute;left:410px;top:560px;width:260px;height:260px;border-radius:50%;overflow:hidden;z-index:5;border:8px solid #fff;background:#000;box-shadow:0 30px 70px rgba(90,40,120,.30),0 0 0 3px rgba(255,45,149,.25)}
 #logo img{width:100%;height:100%;object-fit:cover;display:block}
 .sp{position:absolute;z-index:9;width:12px;height:34px;border-radius:6px}
+/* ===== série « Où est Jason ? » : la carte de Leonida ===== */
+#geo{position:absolute;inset:0;z-index:4;overflow:hidden;display:none;background:radial-gradient(ellipse at 50% 45%,#0a5a9c,#012a55 75%)}
+#gmap{position:absolute;left:0;top:0;transform-origin:0 0}
+#gmap img{position:absolute;inset:0;width:100%;height:100%}
+#gmap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#gzone{fill:#ff7ab0;stroke:#fff;stroke-width:5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#gpin,#gring,#gcard{position:absolute;left:0;top:0}
+#gring{width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;border:6px solid #fff}
+#gcard{width:420px;border-radius:30px;background:#fff;padding:10px 10px 0;box-shadow:0 30px 60px rgba(0,0,0,.45);transform-origin:50% 100%}
+#gcard .ph{width:100%;aspect-ratio:16/9;border-radius:21px;background-size:cover;background-position:center}
+#gcard .nm{padding:12px 6px 15px;text-align:center;font:900 36px 'Inter Tight';color:#16121f;letter-spacing:-.5px;text-transform:uppercase}
+#gname{position:absolute;left:0;right:0;top:1440px;text-align:center;font:900 140px/1 'Inter Tight';color:#fff;letter-spacing:-4px;text-transform:uppercase;
+  text-shadow:0 8px 0 rgba(30,20,60,.45),0 14px 50px rgba(0,0,0,.45)}
+#geo .vg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,20,50,.45));pointer-events:none}
+#head.onmap{color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.55)}
 
 /* ===== thème « Vice City Night » (CONFIG.theme = 'nuit') ===== */
 body.nuit,.nuit #root{background:#07040f}
@@ -98,6 +113,11 @@ body.nuit,.nuit #root{background:#07040f}
     <div id="ptitle"></div>
     <div id="rows"></div>
   </div>
+  <div id="geo"><div id="gmap"><img id="gmimg"><svg id="gsvg"><polygon id="gzone"/></svg></div><div class="vg"></div>
+    <div id="gring"></div>
+    <svg id="gpin" width="100" height="134" viewBox="0 0 90 120"><path d="M45 116C45 116 6 70 6 42a39 39 0 0 1 78 0c0 28-39 74-39 74z" fill="#ff2d55" stroke="#fff" stroke-width="6"/><circle cx="45" cy="42" r="15" fill="#fff"/></svg>
+    <div id="gcard"><div class="ph" id="gphoto"></div><div class="nm" id="glieu"></div></div>
+    <div id="gname"></div></div>
   <div id="logo"><img id="logoimg"></div>
   <div class="after" id="after">Une nouvelle situation très vite 👀</div>
   <div id="cta"><span>Réponds A, B ou C en commentaire 👇</span></div>
@@ -143,8 +163,8 @@ const eoCubic=x=>1-Math.pow(1-clamp(x),3);
 const L=['A','B','C'],LC=['a','b','c'];
 
 const HEADS=[
- [CFG.court?-2:0.05,[["Code",""],["de",""],["GTA VI","pk"],["#"+CFG.num,"pk"]]],
- [CFG.court?T.move[1]:T.headSit,[["Dans",""],["cette",""],["situation…","pk"]]],
+ [CFG.court?-2:0.05,CFG.geo?[["Où",""],["est",""],["Jason ?",""],["#"+CFG.num,"pk"]]:[["Code",""],["de",""],["GTA VI","pk"],["#"+CFG.num,"pk"]]],
+ [CFG.court?T.move[1]:T.headSit,CFG.geo?[["On",""],["est",""],["où ?","pk"]]:[["Dans",""],["cette",""],["situation…","pk"]]],
  [T.headQuiz,[["A,",""],["B",""],["ou",""],["C ?","pk"]]],
  [T.headPlay,[["À",""],["toi",""],["de",""],["jouer","pk"]]],
  [T.headWatch,[["Regarde",""],["bien…","pk"]]],
@@ -154,7 +174,13 @@ const HEADS=[
 $('head').innerHTML=HEADS.map((h,i)=>`<div class="h" id="h${i}">${h[1].map(w=>`<span class="${w[1]}">${w[0]}</span>`).join('')}</div>`).join('');
 {let k=0;$('ptitle').innerHTML=CFG.title.map(w=>`<span class="${w[1]}"${w[1]==='hl'?` data-k="${k++}"`:''}>${w[0]}</span>`).join('');}
 $('logoimg').src=window.CONFIG.logo;
-$('kick').innerHTML='<div class="sq a">?</div>Code de GTA VI #'+CFG.num;
+$('kick').innerHTML='<div class="sq a">?</div>'+(CFG.serie||'Code de GTA VI')+' #'+CFG.num;
+const GEO=CFG.geo;
+if(GEO){$('geo').style.display='block';$('gmimg').src=GEO.carte;
+  Object.assign($('gmap').style,{width:GEO.taille[0]+'px',height:GEO.taille[1]+'px'});
+  $('gsvg').setAttribute('viewBox',`0 0 ${GEO.taille[0]} ${GEO.taille[1]}`);
+  $('gzone').setAttribute('points',GEO.zone.map(p=>p.join(',')).join(' '));$('gzone').setAttribute('pathLength','1');
+  $('gphoto').style.backgroundImage=`url('${GEO.photo}')`;$('glieu').textContent=GEO.lieu||GEO.nom;$('gname').textContent=GEO.nom;$('after').textContent='Un nouveau lieu très vite 👀';}
 const ANS=CFG.answers.map(a=>typeof a==='string'?{t:a}:a);
 const GOOD=[].concat(CFG.good);              // une ou plusieurs bonnes réponses
 /* mise en page : réponses texte en lignes (en haut), réponses image en tuiles côte à côte (dessous) */
@@ -250,7 +276,7 @@ window.render=function(t){
   else if(t<T.toQuiz[0]+0.2){html='<span class="dot" style="background:#ff2d55"></span>❚❚ Pause';pw=220;show=1-prog(t,T.toQuiz[0],T.toQuiz[0]+.2);}
   else if(t>=T.pillStars&&t<T.resume){html='<div id="stars" style="display:flex;gap:8px">'+T.stars.map((_,i)=>star(i)).join('')+'</div>';pw=390;show=prog(t,T.pillStars,T.pillStars+.2);}
   else if(t>=T.resume&&t<T.outro[0]+0.2){const rp=REP.filter(x=>t>=x).length;
-    html=rp?`<span class="dot" style="background:#ff2d55;opacity:${0.35+0.65*(Math.sin(t*9)>0?1:0)}"></span>Replay${rp>1?' ×'+rp:''}`:'<span class="dot" style="background:#16b85c"></span>▶ La suite';pw=rp?(rp>1?230:200):240;show=prog(t,T.resume,T.resume+.2)*(1-prog(t,T.outro[0],T.outro[0]+.2));}
+    html=rp?`<span class="dot" style="background:#ff2d55;opacity:${0.35+0.65*(Math.sin(t*9)>0?1:0)}"></span>Replay${rp>1?' ×'+rp:''}`:(GEO?'📍 Leonida':'<span class="dot" style="background:#16b85c"></span>▶ La suite');pw=rp?(rp>1?230:200):(GEO?230:240);show=prog(t,T.resume,T.resume+.2)*(1-prog(t,GEO?T.reveal:T.outro[0],(GEO?T.reveal:T.outro[0])+.2));}
   if(P._h!==html){P.innerHTML=html;P._h=html;}
   const swap=[T.pause,T.resume,...REP].reduce((m,a)=>m+(t>=a&&t<a+.2?Math.sin(Math.PI*prog(t,a,a+.2)):0),0);
   Object.assign(P.style,{width:pw+'px',left:(540-pw/2)+'px',top:(S.y-31)+'px',opacity:show,filter:`blur(${(1-show)*10+swap*6}px)`,transform:`scale(${lerp(.8,1,eoBack(Math.min(1,show)))*(1+swap*0.08)})`});
@@ -271,9 +297,37 @@ window.render=function(t){
   lg.style.opacity=eoCubic(lp);lg.style.filter=lp<1?`blur(${(1-eoCubic(lp))*12}px)`:'none';
   lg.style.transform=`translateY(${(1-eoBack(lp))*40}px) rotate(${lerp(-12,0,eoCubic(lp))}deg) scale(${lerp(.5,1,eoBack(lp))*(1+0.07*Math.sin(Math.PI*prog(t,T.click+0.1,T.click+0.45)))})`;
   /* ----- appel aux commentaires (format court) pendant le timer ----- */
-  if(CFG.court){const c=$('cta');const k=prog(t,T.pillStars,T.pillStars+.45)*(1-prog(t,T.resume,T.resume+.3));
+  if(CFG.cta){const c=$('cta');const k=prog(t,T.pillStars,T.pillStars+.45)*(1-prog(t,T.resume,T.resume+.3));
     c.style.top=(900+PQ.h+34)+'px';c.style.opacity=k;c.style.filter=`blur(${(1-k)*10}px)`;
     c.style.transform=`translateY(${(1-eoBack(prog(t,T.pillStars,T.pillStars+.45)))*30}px) scale(${1+0.03*Math.sin(t*6)*k})`;}
+  /* ----- carte de Leonida (série « Où est Jason ? ») ----- */
+  if(GEO){const [MW,MH]=GEO.taille,[px,py]=GEO.pin;
+    const vin=eoCubic(prog(t,T.resume,T.resume+.4)),vout=prog(t,T.outro[0]-0.1,T.outro[0]+.25),vis=vin*(1-vout);
+    const gs=$('geo').style;gs.opacity=vis;gs.visibility=vis<=0?'hidden':'visible';gs.filter=vis<1?`blur(${(1-vis)*16}px)`:'none';
+    $('head').classList.toggle('onmap',vis>.5);
+    // caméra : vue d'ensemble → vol jusqu'au lieu (zoom en échelle log) → légère poussée
+    const s0=1080/MW,s1=GEO.zoom*(1+0.05*prog(t,T.fly[1],T.outro[0]));const k=eio(prog(t,T.fly[0],T.fly[1]));
+    const sc=Math.exp(lerp(Math.log(s0*(1+0.04*prog(t,T.resume,T.fly[0]))),Math.log(s1),k))*(1+0.06*(1-vin));
+    const cx=lerp(MW/2,px,k),cy=lerp(MH/2,py,k),fy=lerp(960,820,k);
+    let tx=540-cx*sc,ty=fy-cy*sc;
+    tx=MW*sc>=1080?clamp(tx,1080-MW*sc,0):(1080-MW*sc)/2;ty=MH*sc>=1920?clamp(ty,1920-MH*sc,0):(1920-MH*sc)/2;
+    $('gmap').style.transform=`translate(${tx}px,${ty}px) scale(${sc})`;
+    const X=tx+px*sc,Y=ty+py*sc,r=T.reveal;
+    // zone qui se colore, contour qui se dessine
+    const zf=eoCubic(prog(t,r,r+.5)),zl=eio(prog(t,r-.05,r+.6));const z=$('gzone');
+    z.style.fillOpacity=.55*zf;z.style.strokeDasharray=`${zl} 1`;z.style.strokeOpacity=zl>0?1:0;
+    // repère qui tombe + onde
+    const pd=prog(t,r+.25,r+.7);const pg=$('gpin');pg.style.opacity=pd>0?1:0;
+    pg.style.transform=`translate(${X-50}px,${Y-130-(1-eoBack(pd))*260}px) scale(${lerp(.6,1,eoCubic(pd))})`;
+    const rg=$('gring');const rk=((t-(r+.6))%1.2+1.2)%1.2/1.2;rg.style.opacity=t>r+.6?(1-rk)*.9:0;
+    rg.style.transform=`translate(${X}px,${Y}px) scale(${lerp(.2,1.6,eoCubic(rk))})`;
+    // photo du lieu épinglée au-dessus du repère
+    const cp=prog(t,r+.55,r+1.05);const cd=$('gcard');const cX=clamp(X,230,850);
+    cd.style.opacity=eoCubic(cp);cd.style.filter=cp<1?`blur(${(1-eoCubic(cp))*10}px)`:'none';
+    cd.style.transform=`translate(${cX-210}px,${Y-150-cd.offsetHeight}px) rotate(${lerp(-14,-3,eoCubic(cp))}deg) scale(${lerp(.3,1,eoBack(cp))})`;
+    // nom du lieu en gros
+    const np=prog(t,r+.2,r+.65);const nm=$('gname');nm.style.opacity=eoCubic(np);nm.style.filter=np<1?`blur(${(1-eoCubic(np))*18}px)`:'none';
+    nm.style.transform=`translateY(${(1-eoBack(np))*40}px) scale(${lerp(.7,1,eoBack(np))})`;}
   /* ----- cursor ----- */
   const cu=eio(prog(t,T.click-0.6,T.click-0.1));const cur=$('cursor');cur.style.opacity=t>T.click-0.7&&t<T.click+0.9?1:0;
   cur.style.left=lerp(860,600,cu)+'px';cur.style.top=lerp(1300,930,cu)+'px';cur.style.transform=`scale(${press<0?.82:1})`;

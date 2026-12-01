@@ -118,5 +118,20 @@ l'utilisateur**), `flou` (gameplay flouté et assombri, cartes en verre sombre �
 il change d'avis, rendu ~8 min), `sombre` (taches de couleur sur fond noir), `nuit` (Vice City : skyline,
 palmiers — refusé). Ne pas changer de thème sans demande.
 
+## Série « Où est Jason ? » (façon GeoGuessr)
+Même moteur, même style pastel ; blocs dans **`lieux.yaml`** (numérotation à part).
+Fichiers : `entrees/geo-NN.<ext>` (extrait) et `entrees/geo-voix-NN.mp3` (voix).
+`python3 moteur/build.py NN --geo` (+ `--reperes`, `--apercu`, `--format=…`) → `sorties/ou-est-jason-NN.mp4`
+(cache `.cache/geo-NN`). Après le timer, au lieu de « la suite » : la carte de Leonida
+(`assets/carte-leonida.jpg`, noms effacés) s'ouvre, la caméra vole jusqu'au lieu, la zone se colore,
+le repère tombe, l'image figée de l'extrait s'épingle au-dessus (légende `lieu`) et le nom s'affiche en gros.
+L'appel aux commentaires s'affiche toujours pendant le timer. Pas de son du jeu sur la carte.
+- Bloc `geo:` : `nom`, `lieu`, `pin: [x, y]`, `zone: [[x, y], …]` (pixels de la carte 1176×1469), `zoom` (1,9).
+- `masques: [[x0, y0, x1, y1]]` (fractions de l'image) floute la mini-carte du jeu, qui donne souvent la réponse
+  (« Centre-ville ») : **toujours vérifier la mini-carte**.
+- Voix : « Où est Jason ? » puis la question mot pour mot (champ `situation`), « A : … », « B : … », « C : … »,
+  « À toi de jouer … cinq secondes », « Regarde bien », « Réponse X », « Et toi, t'avais trouvé ? Abonne-toi… ».
+- Maquette des idées (collection de lieux, mode « pin » en commentaires) : `design/geoguessr/`.
+
 ## Plus tard
 Publication automatique YouTube (puis TikTok).

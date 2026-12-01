@@ -26,6 +26,12 @@ const { spawn } = require('child_process');
   await page.goto('file://' + path.join(__dirname, 'template.html'));
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
+  // images fixes (carte de Leonida, photo du lieu) chargées avant la 1re image
+  await page.evaluate(async () => {
+    const urls = [...document.images].map(i => i.src).filter(Boolean);
+    const g = window.CONFIG.cfg.geo; if (g) urls.push(g.photo);
+    await Promise.all(urls.map(u => { const im = new Image(); im.src = u; return im.decode().catch(() => {}); }));
+  });
   const draw = t => page.evaluate(async ([t, s]) => {
     const im = document.getElementById('gimg');
     if (im.getAttribute('src') !== s) { im.src = s; await im.decode(); }
