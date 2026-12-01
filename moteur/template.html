@@ -98,6 +98,15 @@ body.nuit,.nuit #root{background:#07040f}
   display:flex;align-items:center;justify-content:center;gap:18px;font:900 64px 'Inter Tight';color:#16121f;backdrop-filter:blur(20px)}
 #locks .lk .sq{width:86px;height:86px;border-radius:24px;font-size:52px}
 #locks .lk .q{font-size:60px;color:#9a90a6}
+#hcard{position:absolute;left:60px;width:960px;z-index:5;background:#fff;border-radius:44px;padding:34px 40px 30px;opacity:0;
+  box-shadow:0 40px 90px rgba(90,40,120,.20),0 8px 24px rgba(90,40,120,.10)}
+#hcard .kick{position:static;margin-bottom:16px;font-size:34px}
+#hcard .ht{font:900 76px/1.06 'Inter Tight';letter-spacing:-3px;color:#111}
+#hcard .ht span{display:inline-block;margin-right:.24em}
+#hcard .row3{display:flex;gap:18px;margin-top:24px}
+#hcard .row3>div{flex:1;height:78px;border-radius:24px;background:#f7f5fa;border:2px solid #ece7f2;display:flex;align-items:center;justify-content:center;gap:14px;font:800 34px 'Inter Tight';color:#9a90a6}
+#hcard .row3 .sq{width:54px;height:54px;border-radius:16px;font-size:32px}
+.nuit #hcard{background:rgba(16,8,34,.80);border:2px solid rgba(255,79,168,.55)}.nuit #hcard .ht{color:#fff}
 #cible{position:absolute;z-index:3;pointer-events:none;border-radius:50%;border:9px solid #ff2d55;box-shadow:0 0 0 4px rgba(255,255,255,.9),0 0 30px rgba(255,45,85,.8)}
 #cible::after{content:"";position:absolute;inset:-26px;border-radius:50%;border:5px solid rgba(255,45,85,.55)}
 </style></head>
@@ -121,7 +130,7 @@ body.nuit,.nuit #root{background:#07040f}
   <div id="logo"><img id="logoimg"></div>
   <div class="after" id="after">Une nouvelle situation très vite 👀</div>
   <div id="hook"><span></span></div>
-  <div id="bigh"></div><div id="locks"></div>
+  <div id="bigh"></div><div id="locks"></div><div id="hcard"></div>
   <div id="cta"><span>Réponds A, B ou C en commentaire 👇</span></div>
   <div id="ticks"></div><div id="spk"></div>
   <svg class="cursor" id="cursor" viewBox="0 0 24 24"><path d="M5 2l14 9-6 1.5 3.5 7-2.8 1.4-3.5-7L5 18z" fill="#111" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>
@@ -194,9 +203,12 @@ let sp='';for(let i=0;i<26;i++)sp+=`<div class="sp" id="sp${i}" style="backgroun
 const star=i=>`<svg id="s${i}" viewBox="0 0 24 24"><path d="M12 1.8l3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7L1 9.1l7-.8z" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
 
 /* ---------- géométries ---------- */
-const G0=CFG.accroche?{x:20,y:420,w:1040,h:960,r:40,c:[22,20,28,1]}:{x:40,y:600,w:1000,h:563,r:44,c:[22,20,28,1]};  // accroche : gameplay en grand au début
+const G0=CFG.hook2&&CFG.hook2.carte?{x:20,y:400,w:1040,h:820,r:40,c:[22,20,28,1]}:CFG.accroche?{x:20,y:420,w:1040,h:960,r:40,c:[22,20,28,1]}:{x:40,y:600,w:1000,h:563,r:44,c:[22,20,28,1]};  // accroche : gameplay en grand au début
 const H2=CFG.hook2||null;   // {mots:[[mot,t,'num'|''],...], cible:[fx,fy], verrous:true}
-if(H2){document.getElementById('hook').style.display='none';
+if(H2&&H2.carte){document.getElementById('hook').style.display='none';
+  document.getElementById('hcard').innerHTML=`<div class="kick"><div class="sq a">?</div>${H2.titre||'Défi'}</div><div class="ht">${H2.mots.map((m,i)=>`<span class="${m[2]==='hl'?'hl':''}" id="hw${i}">${m[0]}</span>`).join('')}</div>`
+    +(H2.verrous!==false?`<div class="row3">${['a','b','c'].map((k,i)=>`<div id="hl${i}"><div class="sq ${k}">${'ABC'[i]}</div>🔒</div>`).join('')}</div>`:'');}
+else if(H2){document.getElementById('hook').style.display='none';
   document.getElementById('bigh').innerHTML=H2.mots.map((m,i)=>m[0]==='br'?'<span class="br"></span>':`<span class="w ${m[2]||''}" id="bw${i}">${m[0]}</span>`).join('');
   if(H2.verrous!==false)document.getElementById('locks').innerHTML=['a','b','c'].map((k,i)=>`<div class="lk" id="lk${i}"><div class="sq ${k}">${'ABC'[i]}</div><span class="q">🔒</span></div>`).join('');}
 if(CFG.accroche){document.querySelector('#hook span').textContent=CFG.hook;document.getElementById('cta').querySelector('span').textContent='Commente A, B ou C 👇';}
@@ -308,7 +320,15 @@ window.render=function(t){
     c.style.top=(900+PQ.h+34)+'px';c.style.opacity=k;c.style.filter=`blur(${(1-k)*10}px)`;
     c.style.transform=`translateY(${(1-eoBack(prog(t,ctaA,ctaA+.45)))*30}px) scale(${1+0.03*Math.sin(t*6)*k})`;}
   /* ----- accroche visuelle v2 ----- */
-  if(H2){const gone=1-prog(t,T.move[0]-0.15,T.move[0]+0.2);
+  if(H2&&H2.carte){const hc=$('hcard');const out=eio(prog(t,T.move[0]-0.1,T.panelIn));
+    hc.style.top=(1250-out*120)+'px';hc.style.opacity=1-out;hc.style.filter=out>0?`blur(${out*14}px)`:'none';
+    hc.style.transform=`perspective(1800px) rotateX(${out*20}deg) scale(${lerp(1,.9,out)})`;
+    H2.mots.forEach((m,i)=>{const e=$('hw'+i);const q=prog(t,m[1]-0.05,m[1]+0.35);e.style.opacity=eoCubic(q);e.style.filter=q<1?`blur(${(1-eoCubic(q))*14}px)`:'none';
+      e.style.transform=`translateY(${(1-eoBack(q))*30}px)`;if(m[2]==='hl')e.style.backgroundSize=`${eoCubic(prog(t,m[1]+0.25,m[1]+0.6))*100}% 100%`;});
+    for(let i=0;i<3;i++){const e=$('hl'+i);if(!e)break;const q=prog(t,0.1+i*0.12,0.5+i*0.12);const shk=(t>T.pause-0.9&&t<T.pause)?Math.sin(t*40+i)*3:0;
+      e.style.opacity=eoCubic(q);e.style.transform=`translate(${shk}px,${(1-eoBack(q))*30}px)`;}
+    $('cible').style.opacity=0;}
+  else if(H2){const gone=1-prog(t,T.move[0]-0.15,T.move[0]+0.2);
     const bh=$('bigh');bh.style.top=(G0.y+G0.h*0.16)+'px';bh.style.opacity=gone;bh.style.filter=gone<1?`blur(${(1-gone)*12}px)`:'none';
     let stamp=0;
     H2.mots.forEach((m,i)=>{if(m[0]==='br')return;const e=$('bw'+i);const k=m[2]||'';const q=prog(t,m[1],m[1]+(k==='xl'?0.22:0.32));
