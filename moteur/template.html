@@ -65,6 +65,14 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#f3eff4;font-fam
   text-shadow:0 8px 0 rgba(30,20,60,.45),0 14px 50px rgba(0,0,0,.45)}
 #geo .vg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,20,50,.45));pointer-events:none}
 #head.onmap{color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.55)}
+/* la carte floutée sert de fond du début à la fin ; elle devient nette pour la réponse */
+body.geo #geo{z-index:1}
+body.geo .blob{display:none}
+body.geo .tt{color:#fff;text-shadow:0 3px 14px rgba(0,0,0,.6)}
+body.geo .after{color:#fff;text-shadow:0 3px 14px rgba(0,0,0,.5)}
+body.geo #stars svg{width:56px;height:56px}
+body.geo .pill{height:76px}
+body.geo #gmimg{will-change:filter}
 
 /* ===== thème « Vice City Night » (CONFIG.theme = 'nuit') ===== */
 body.nuit,.nuit #root{background:#07040f}
@@ -171,12 +179,13 @@ const HEADS=[
  [T.reveal,[["Réponse",""],[[].concat(CFG.good).map(g=>L[g]).join(" et ")+" !","gr"]]],
  [T.outro[0],[["Et",""],["toi,",""],["t'avais",""],["trouvé ?","pk"]]],
 ];
+if(CFG.geo)HEADS.splice(1,1);                 // série géo : le titre « Où est Jason ? #N » reste jusqu'au quiz
 $('head').innerHTML=HEADS.map((h,i)=>`<div class="h" id="h${i}">${h[1].map(w=>`<span class="${w[1]}">${w[0]}</span>`).join('')}</div>`).join('');
 {let k=0;$('ptitle').innerHTML=CFG.title.map(w=>`<span class="${w[1]}"${w[1]==='hl'?` data-k="${k++}"`:''}>${w[0]}</span>`).join('');}
 $('logoimg').src=window.CONFIG.logo;
 $('kick').innerHTML='<div class="sq a">?</div>'+(CFG.serie||'Code de GTA VI')+' #'+CFG.num;
 const GEO=CFG.geo;
-if(GEO){$('geo').style.display='block';$('gmimg').src=GEO.carte;
+if(GEO){document.body.classList.add('geo');$('head').classList.add('onmap');$('geo').style.display='block';$('gmimg').src=GEO.carte;
   Object.assign($('gmap').style,{width:GEO.taille[0]+'px',height:GEO.taille[1]+'px'});
   $('gsvg').setAttribute('viewBox',`0 0 ${GEO.taille[0]} ${GEO.taille[1]}`);
   $('gzone').setAttribute('points',GEO.zone.map(p=>p.join(',')).join(' '));$('gzone').setAttribute('pathLength','1');
@@ -234,7 +243,8 @@ window.render=function(t){
   const sc=lerp(.85,1,intro)*(1+g.bump+thump+press);
   const ry=-6*rest-12*g.tilt*(t<T.outro[0]?1:.4), rx=4*rest+6*g.tilt, rz=-1.2*rest;
   Object.assign($('game').style,{left:S.x+'px',top:S.y+'px',width:S.w+'px',height:S.h+'px',borderRadius:S.r+'px',
-    background:`rgba(${S.c.map((v,i)=>i<3?Math.round(v):v).join(',')})`,opacity:CFG.court?1:clamp(t/0.25),
+    background:`rgba(${S.c.map((v,i)=>i<3?Math.round(v):v).join(',')})`,
+    opacity:(CFG.court?1:clamp(t/0.25))*(GEO?1-prog(t,T.resume,T.resume+.35)+prog(t,T.outro[0],T.outro[0]+.25):1),
     transform:`perspective(1800px) rotateY(${ry}deg) rotateX(${rx}deg) rotateZ(${rz}deg) scale(${sc})`});
   const im=$('gimg');const frozen=t>=T.pause&&t<T.resume;
   const punch=t<T.pause?0:(t<T.resume?eoCubic(prog(t,T.pause,T.pause+.3)):1-eoCubic(prog(t,T.resume,T.resume+.35)));
@@ -249,7 +259,7 @@ window.render=function(t){
   /* ----- panel (situation -> quiz) ----- */
   const p=seq(t,[[T.toQuiz[0],T.toQuiz[1],PT,PQ]],PT);const Q=p.st;
   const pin=prog(t,T.panelIn,T.panelIn+.55),pout=prog(t,T.outro[0],T.outro[0]+.3);
-  const pv=eoCubic(pin)*(1-pout);
+  const pv=eoCubic(pin)*(1-pout)*(GEO?1-prog(t,T.resume,T.resume+.35):1);
   Object.assign($('panel').style,{left:Q.x+'px',top:Q.y+'px',width:Q.w+'px',height:Q.h+'px',borderRadius:Q.r+'px',opacity:pv,display:pv<=0?'none':'block',
     filter:pv<.99?`blur(${(1-pv)*14}px)`:'none',
     transform:`perspective(1800px) rotateX(${8*p.tilt+lerp(25,0,eoCubic(pin))}deg) translateY(${(1-eoBack(pin))*80+pout*60}px) scale(${lerp(.9,1,eoBack(pin))*(1+p.bump)*lerp(1,.9,pout)})`});
@@ -272,9 +282,9 @@ window.render=function(t){
 
   /* ----- pill on top edge of gameplay ----- */
   const P=$('pill');let html='',show=0,pw=400;
-  if(t<T.pause){html='<span class="dot" style="background:#2a7bff"></span>'+CFG.label;show=CFG.court?1:prog(t,.25,.5);}
+  if(t<(GEO?T.toQuiz[0]+0.2:T.pause)){html='<span class="dot" style="background:#2a7bff"></span>'+CFG.label;show=(CFG.court?1:prog(t,.25,.5))*(GEO?1-prog(t,T.toQuiz[0],T.toQuiz[0]+.2):1);}
   else if(t<T.toQuiz[0]+0.2){html='<span class="dot" style="background:#ff2d55"></span>❚❚ Pause';pw=220;show=1-prog(t,T.toQuiz[0],T.toQuiz[0]+.2);}
-  else if(t>=T.pillStars&&t<T.resume){html='<div id="stars" style="display:flex;gap:8px">'+T.stars.map((_,i)=>star(i)).join('')+'</div>';pw=390;show=prog(t,T.pillStars,T.pillStars+.2);}
+  else if(t>=T.pillStars&&t<T.resume){html='<div id="stars" style="display:flex;gap:8px">'+T.stars.map((_,i)=>star(i)).join('')+'</div>';pw=GEO?480:390;show=prog(t,T.pillStars,T.pillStars+.2);}
   else if(t>=T.resume&&t<T.outro[0]+0.2){const rp=REP.filter(x=>t>=x).length;
     html=rp?`<span class="dot" style="background:#ff2d55;opacity:${0.35+0.65*(Math.sin(t*9)>0?1:0)}"></span>Replay${rp>1?' ×'+rp:''}`:(GEO?'📍 Leonida':'<span class="dot" style="background:#16b85c"></span>▶ La suite');pw=rp?(rp>1?230:200):(GEO?230:240);show=prog(t,T.resume,T.resume+.2)*(1-prog(t,GEO?T.reveal:T.outro[0],(GEO?T.reveal:T.outro[0])+.2));}
   if(P._h!==html){P.innerHTML=html;P._h=html;}
@@ -288,7 +298,7 @@ window.render=function(t){
     tk.style.left=(i%2?540+210:540-210-80)+'px';tk.style.top=(S.y-40-kp*26)+'px';tk.style.transform=`rotate(${i%2?10:-10}deg)`;tk.style.filter=`blur(${kp*4}px)`});
 
   /* ----- sparkles ----- */
-  for(let i=0;i<26;i++){const e=$('sp'+i);const k=t-(T.reveal+0.45);if(k<0||k>.9){e.style.opacity=0;continue}
+  for(let i=0;i<26;i++){const e=$('sp'+i);const k=t-(T.reveal+0.45);if(GEO||k<0||k>.9){e.style.opacity=0;continue}
     const a=i/26*Math.PI*2,d=110+eoCubic(k/.9)*240;const [cx,cy]=CEN[GOOD[i%GOOD.length]];
     e.style.left=(cx+Math.cos(a)*d*1.5-6)+'px';e.style.top=(cy+Math.sin(a)*d-17)+'px';e.style.opacity=1-k/.9;e.style.transform=`rotate(${a*180/Math.PI+90}deg) scaleY(${1-k})`;}
 
@@ -302,13 +312,13 @@ window.render=function(t){
     c.style.transform=`translateY(${(1-eoBack(prog(t,T.pillStars,T.pillStars+.45)))*30}px) scale(${1+0.03*Math.sin(t*6)*k})`;}
   /* ----- carte de Leonida (série « Où est Jason ? ») ----- */
   if(GEO){const [MW,MH]=GEO.taille,[px,py]=GEO.pin;
-    const vin=eoCubic(prog(t,T.resume,T.resume+.4)),vout=prog(t,T.outro[0]-0.1,T.outro[0]+.25),vis=vin*(1-vout);
-    const gs=$('geo').style;gs.opacity=vis;gs.visibility=vis<=0?'hidden':'visible';gs.filter=vis<1?`blur(${(1-vis)*16}px)`:'none';
-    $('head').classList.toggle('onmap',vis>.5);
-    // caméra : vue d'ensemble → vol jusqu'au lieu (zoom en échelle log) → légère poussée
-    const s0=1080/MW,s1=GEO.zoom*(1+0.05*prog(t,T.fly[1],T.outro[0]));const k=eio(prog(t,T.fly[0],T.fly[1]));
-    const sc=Math.exp(lerp(Math.log(s0*(1+0.04*prog(t,T.resume,T.fly[0]))),Math.log(s1),k))*(1+0.06*(1-vin));
-    const cx=lerp(MW/2,px,k),cy=lerp(MH/2,py,k),fy=lerp(960,820,k);
+    const vin=eoCubic(prog(t,T.resume,T.resume+.5)),vout=eoCubic(prog(t,T.outro[0]-0.1,T.outro[0]+.45)),net=vin*(1-vout);
+    $('gmimg').style.filter=net<1?`blur(${(1-net)*26}px) brightness(${lerp(.78,1,net)}) saturate(1.15)`:'none';
+    $('gsvg').style.opacity=net;
+    // caméra : vue d'ensemble (plein écran, dérive lente) → vol jusqu'au lieu (zoom en échelle log) → légère poussée
+    const s0=1920/MH*(1+0.06*Math.sin(t*.25)),s1=GEO.zoom*(1+0.05*prog(t,T.fly[1],T.outro[0]));const k=eio(prog(t,T.fly[0],T.fly[1]))*(1-vout);
+    const sc=Math.exp(lerp(Math.log(s0),Math.log(s1),k));
+    const cx=lerp(MW/2+Math.sin(t*.18)*60,px,k),cy=lerp(MH/2,py,k),fy=lerp(960,820,k);
     let tx=540-cx*sc,ty=fy-cy*sc;
     tx=MW*sc>=1080?clamp(tx,1080-MW*sc,0):(1080-MW*sc)/2;ty=MH*sc>=1920?clamp(ty,1920-MH*sc,0):(1920-MH*sc)/2;
     $('gmap').style.transform=`translate(${tx}px,${ty}px) scale(${sc})`;
@@ -317,16 +327,16 @@ window.render=function(t){
     const zf=eoCubic(prog(t,r,r+.5)),zl=eio(prog(t,r-.05,r+.6));const z=$('gzone');
     z.style.fillOpacity=.55*zf;z.style.strokeDasharray=`${zl} 1`;z.style.strokeOpacity=zl>0?1:0;
     // repère qui tombe + onde
-    const pd=prog(t,r+.25,r+.7);const pg=$('gpin');pg.style.opacity=pd>0?1:0;
+    const pd=prog(t,r+.25,r+.7);const pg=$('gpin');pg.style.opacity=pd>0?1-vout:0;
     pg.style.transform=`translate(${X-50}px,${Y-130-(1-eoBack(pd))*260}px) scale(${lerp(.6,1,eoCubic(pd))})`;
-    const rg=$('gring');const rk=((t-(r+.6))%1.2+1.2)%1.2/1.2;rg.style.opacity=t>r+.6?(1-rk)*.9:0;
+    const rg=$('gring');const rk=((t-(r+.6))%1.2+1.2)%1.2/1.2;rg.style.opacity=t>r+.6?(1-rk)*.9*(1-vout):0;
     rg.style.transform=`translate(${X}px,${Y}px) scale(${lerp(.2,1.6,eoCubic(rk))})`;
     // photo du lieu épinglée au-dessus du repère
     const cp=prog(t,r+.55,r+1.05);const cd=$('gcard');const cX=clamp(X,230,850);
-    cd.style.opacity=eoCubic(cp);cd.style.filter=cp<1?`blur(${(1-eoCubic(cp))*10}px)`:'none';
+    cd.style.opacity=eoCubic(cp)*(1-vout);cd.style.filter=cp<1?`blur(${(1-eoCubic(cp))*10}px)`:'none';
     cd.style.transform=`translate(${cX-210}px,${Y-150-cd.offsetHeight}px) rotate(${lerp(-14,-3,eoCubic(cp))}deg) scale(${lerp(.3,1,eoBack(cp))})`;
     // nom du lieu en gros
-    const np=prog(t,r+.2,r+.65);const nm=$('gname');nm.style.opacity=eoCubic(np);nm.style.filter=np<1?`blur(${(1-eoCubic(np))*18}px)`:'none';
+    const np=prog(t,r+.2,r+.65);const nm=$('gname');nm.style.opacity=eoCubic(np)*(1-vout);nm.style.filter=np<1?`blur(${(1-eoCubic(np))*18}px)`:'none';
     nm.style.transform=`translateY(${(1-eoBack(np))*40}px) scale(${lerp(.7,1,eoBack(np))})`;}
   /* ----- cursor ----- */
   const cu=eio(prog(t,T.click-0.6,T.click-0.1));const cur=$('cursor');cur.style.opacity=t>T.click-0.7&&t<T.click+0.9?1:0;

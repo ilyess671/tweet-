@@ -15,6 +15,7 @@ const { spawn } = require('child_process');
   const NI = conf.images.intro, NS = conf.images.suite;
   const pad = n => String(n).padStart(4, '0');
   const src = t => {
+    if (conf.fixe) return `file://${work}/freeze.jpg`;   // série géo : une photo fixe
     if (t < pause) return `file://${work}/intro/${pad(Math.min(NI, Math.floor(t * FPS + 1e-6) + 1))}.jpg`;
     if (t < resume) return `file://${work}/freeze.jpg`;
     return `file://${work}/suite/${pad(Math.min(NS, Math.floor((t - resume) * FPS + 1e-6) + 1))}.jpg`;

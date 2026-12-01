@@ -1,12 +1,13 @@
 # ============================================================================
 #  OÙ EST JASON ? — série façon GeoGuessr sur la carte de Leonida
-#  Fichiers attendus dans entrees/ :  geo-NN.mov (ou .mp4)  et  geo-voix-NN.mp3
+#  Fichiers attendus dans entrees/ :  geo-photo-NN.jpg (ou .png)  et  geo-voix-NN.mp3
+#  (sans photo, l'image est tirée de l'extrait geo-NN.mp4 à la seconde photo_a)
 #  python3 moteur/build.py NN --geo   →  sorties/ou-est-jason-NN.mp4
 #  Coordonnées (zone, pin) en pixels de assets/carte-leonida.jpg (1176×1469, sans noms).
 # ============================================================================
 
 reglages:
-  duree_intro: 5
+  duree_intro: 1.2         # secondes avant que la voix démarre (photo et titre visibles dès l'image 0)
   volume_jeu_db: 10
   volume_voix_db: 2
   volume_bruitages_db: -4
@@ -15,10 +16,10 @@ reglages:
 videos:
 
   - numero: 1
-    titre_gameplay: "Balade de nuit"
-    pause_a: 4.5
+    titre_gameplay: "Photo mystère"
+    photo_a: 1.0                                 # image tirée de l'extrait (pas de geo-photo-01)
     masques: [[0.0, 0.72, 0.19, 1.0]]          # mini-carte du jeu (affiche « Centre-ville ») floutée
-    situation: "Dans quel coin de Leonida roule Jason ?"
+    situation: "Dans quel coin de Leonida on est ?"
     reponses:
       A: "Port Gellhorn"
       B: "Vice City"
@@ -32,11 +33,11 @@ videos:
       zone: [[760,560],[840,520],[900,560],[920,640],[960,600],[1000,540],[1040,560],[1060,700],[1050,830],[1000,860],[960,820],[900,820],[860,880],[820,960],[760,990],[720,920],[740,840],[700,760],[720,660]]
     script: |
       [mysterious] Où est Jason ?
-      [whispers] Dans quel coin de Leonida roule Jason ?
+      [whispers] Dans quel coin de Leonida on est ?
       A : Port Gellhorn.
       B : Vice City.
       C : Leonida Keys.
-      [excited] À toi de jouer ! T'as cinq secondes.
+      [excited] À toi de jouer ! T'as six secondes.
       [whispers] Regarde bien…
       [excited] Réponse B ! Vice City, en plein centre-ville. [sarcastic] Bon, les gratte-ciel, ça aidait un peu.
       [warm] Et toi, t'avais trouvé ? Abonne-toi pour le prochain lieu !

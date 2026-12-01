@@ -119,18 +119,21 @@ il change d'avis, rendu ~8 min), `sombre` (taches de couleur sur fond noir), `nu
 palmiers — refusé). Ne pas changer de thème sans demande.
 
 ## Série « Où est Jason ? » (façon GeoGuessr)
-Même moteur, même style pastel ; blocs dans **`lieux.yaml`** (numérotation à part).
-Fichiers : `entrees/geo-NN.<ext>` (extrait) et `entrees/geo-voix-NN.mp3` (voix).
+Blocs dans **`lieux.yaml`** (numérotation à part). **Une photo fixe, pas de vidéo** (demande de l'utilisateur) :
+`entrees/geo-photo-NN.jpg` (ou .png), sinon image tirée de l'extrait `entrees/geo-NN.mp4` à `photo_a` ;
+voix `entrees/geo-voix-NN.mp3`.
 `python3 moteur/build.py NN --geo` (+ `--reperes`, `--apercu`, `--format=…`) → `sorties/ou-est-jason-NN.mp4`
-(cache `.cache/geo-NN`). Après le timer, au lieu de « la suite » : la carte de Leonida
-(`assets/carte-leonida.jpg`, noms effacés) s'ouvre, la caméra vole jusqu'au lieu, la zone se colore,
-le repère tombe, l'image figée de l'extrait s'épingle au-dessus (légende `lieu`) et le nom s'affiche en gros.
-L'appel aux commentaires s'affiche toujours pendant le timer. Pas de son du jeu sur la carte.
+(cache `.cache/geo-NN`). **Fond = la carte de Leonida floutée dès l'image 0** (`assets/carte-leonida.jpg`,
+noms effacés) ; titre « Où est Jason ? #N » et photo visibles dès l'image 0, voix à 1,2 s (`duree_intro`).
+**Timer = 6 étoiles, une par seconde (6 s pile)** → la voix dit « six secondes ». Ensuite la photo et le quiz
+s'effacent, la carte devient nette, la caméra vole jusqu'au lieu, la zone se colore, le repère tombe, la photo
+s'épingle au-dessus (légende `lieu`) et le nom s'affiche en gros ; la carte se refloute pour la fin (logo, S'abonner).
+Appel aux commentaires toujours pendant le timer. Pas de son du jeu.
 - Bloc `geo:` : `nom`, `lieu`, `pin: [x, y]`, `zone: [[x, y], …]` (pixels de la carte 1176×1469), `zoom` (1,9).
-- `masques: [[x0, y0, x1, y1]]` (fractions de l'image) floute la mini-carte du jeu, qui donne souvent la réponse
+- `masques: [[x0, y0, x1, y1]]` (fractions de l'image) floute la mini-carte du jeu sur la photo, qui donne souvent la réponse
   (« Centre-ville ») : **toujours vérifier la mini-carte**.
 - Voix : « Où est Jason ? » puis la question mot pour mot (champ `situation`), « A : … », « B : … », « C : … »,
-  « À toi de jouer … cinq secondes », « Regarde bien », « Réponse X », « Et toi, t'avais trouvé ? Abonne-toi… ».
+  « À toi de jouer … six secondes », « Regarde bien », « Réponse X », « Et toi, t'avais trouvé ? Abonne-toi… ».
 - Maquette des idées (collection de lieux, mode « pin » en commentaires) : `design/geoguessr/`.
 
 ## Plus tard
