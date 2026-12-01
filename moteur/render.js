@@ -10,7 +10,7 @@ const { spawn } = require('child_process');
 (async () => {
   const work = path.resolve(process.argv[2]);
   const conf = JSON.parse(fs.readFileSync(path.join(work, 'config.json'), 'utf8'));
-  const FPS = 30, DUR = conf.duree;
+  const FPS = 30, j = process.argv.indexOf('--jusqua'), DUR = j > 0 ? Number(process.argv[j + 1]) : conf.duree;
   const { pause, resume } = conf.T;
   const NI = conf.images.intro, NS = conf.images.suite;
   const pad = n => String(n).padStart(4, '0');
