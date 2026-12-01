@@ -37,6 +37,8 @@ tu le valides, tu génères la voix sur ElevenLabs et tu l'envoies.
 ## Règles pour le script de la voix
 
 Pour que tout se cale tout seul, la voix doit dire, dans cet ordre :
+- une phrase d'accroche (alterne : « 99 % des gens n'arrivent pas à deviner la suite. » /
+  « T'es un vrai joueur de GTA VI si tu devines ce qui va se passer. »)
 - « Dans cette situation… »
 - la situation, avec les mêmes mots qu'à l'écran
 - « A : … », « B : … », « C : … »

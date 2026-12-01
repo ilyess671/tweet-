@@ -37,7 +37,13 @@ réponses image s'affichent en tuiles côte à côte dessous. La voix doit quand
 Plusieurs bonnes réponses : `bonne_reponse: B, C` (toutes passent au vert, titre « Réponse B et C ! »).
 
 ## Le script de la voix doit contenir (le moteur s'y cale automatiquement)
-- « Dans cette situation… » au début (→ la pause/flash) ;
+- (recommandé) une **phrase d'accroche avant** « Dans cette situation » : la voix démarre à l'image 0 sur le
+  gameplay, la pause tombe sur « Dans ». L'utilisateur alterne ses deux accroches :
+  « 99 % des gens n'arrivent pas à deviner la suite. » (écran : `accroche_texte: "99 % se trompent 👀"`) et
+  « T'es un vrai joueur de GTA VI si tu devines ce qui va se passer. » (écran : `"Vrai joueur de GTA VI ? 👀"`).
+  Utiliser le format `accroche` pour ces vidéos. Pas de phrase de commentaire après la situation,
+  révélation en une phrase (~35 s au total) ;
+- « Dans cette situation… » (→ la pause/flash) ;
 - la situation, mot pour mot comme le champ `situation` (→ les mots du titre pop dessus) ;
 - « A : … », « B : … », « C : … » (lettres lues seules, → chaque réponse pop) ;
 - « À toi de jouer … cinq secondes » puis **« Regarde bien »** (→ timer de 6 étoiles entre les deux) ;

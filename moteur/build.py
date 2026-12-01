@@ -111,6 +111,9 @@ def reperes(stt, v, E=None):
     if i_sit is None:
         raise RuntimeError('« situation » introuvable dans la voix')
     r['situation'] = W[i_sit]['start']
+    # « Dans cette situation » : la pause tombe sur « Dans » ; ce qui précède est la phrase d'accroche
+    i_dans = i_sit - 2 if i_sit >= 2 and N[i_sit - 2] == 'dans' else i_sit
+    r['dans'] = W[i_dans]['start']
 
     # mots du titre, dans l'ordre, juste après « situation »
     toks = [norm(t) for t in v['situation'].split()]
@@ -231,9 +234,12 @@ def voix_editee(voix, E, work):
 # ---------------------------------------------------------------- minutage
 def minutage(v, R, reg, clip_len):
     pause_a = float(v['pause_a'])
-    intro_start = max(0.0, pause_a - reg['duree_intro'])
+    accroche_voix = R['dans'] - R['debut']             # durée de la phrase d'accroche (0 s s'il n'y en a pas)
+    intro_start = max(0.0, pause_a - max(reg['duree_intro'], accroche_voix + 0.25))
     pause = pause_a - intro_start
-    O1 = pause + 0.05 - R['debut']           # « Dans cette situation » tombe sur la pause
+    O1 = pause + 0.05 - R['dans']            # « Dans cette situation » tombe sur la pause
+    if O1 + R['debut'] < 0.1:                # extrait trop court avant la pause : l'accroche démarre à 0,1 s
+        O1 = 0.1 - R['debut']
     T = {'pause': pause}
     T['headSit'] = pause - 0.1
     T['move'] = [pause + 0.35, pause + 1.0]
