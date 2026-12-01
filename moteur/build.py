@@ -114,6 +114,8 @@ def reperes(stt, v, E=None):
     # « Dans cette situation » : la pause tombe sur « Dans » ; ce qui précède est la phrase d'accroche
     i_dans = i_sit - 2 if i_sit >= 2 and N[i_sit - 2] == 'dans' else i_sit
     r['dans'] = W[i_dans]['start']
+    r['acc_t'] = [W[i]['start'] for i in range(i_dans)]          # mots de la phrase d'accroche (avant « Dans »)
+    r['_acc_txt'] = [W[i]['text'].strip() for i in range(i_dans)]
 
     # mots du titre, dans l'ordre, juste après « situation »
     toks = [norm(t) for t in v['situation'].split()]
@@ -173,7 +175,7 @@ def reperes(stt, v, E=None):
     # montage de la voix (blancs ajoutés, passages coupés, vitesse) : tous les repères suivent
     E = E or edition(v, stt)
     m = lambda t: remap(E, t)
-    return {k: ([m(x) for x in val] if isinstance(val, list) else m(val)) for k, val in r.items()}
+    return {k: (val if k.startswith('_') else [m(x) for x in val] if isinstance(val, list) else m(val)) for k, val in r.items()}
 
 
 def edition(v, stt):
@@ -371,6 +373,11 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
            'court': v.get('format') in FORMATS,
            'accroche': FORMATS.get(v.get('format'), {}).get('accroche', False),
            'hook': v.get('accroche_texte', 'Personne ne devine la suite 👀')}
+    if FORMATS.get(v.get('format'), {}).get('accroche') and R['acc_t']:
+        # la phrase d'accroche dite par la voix s'affiche mot à mot dans la carte « Défi »
+        hl = {norm(w) for w in v.get('accroche_surligne', ['vrai', 'joueur', 'gta', 'vi', '99', 'gens', 'personne'])}
+        cfg['hook2'] = {'carte': True, 'titre': v.get('accroche_titre', 'Défi'),
+                        'mots': [[w, t + M['O1'], 'hl' if norm(w) in hl else ''] for w, t in zip(R['_acc_txt'], R['acc_t'])]}
     conf = {'cfg': cfg, 'T': T, 'duree': M['duree'], 'logo': f"file://{ROOT / 'assets' / 'logo.png'}",
             'theme': v.get('theme', reg.get('theme', 'pastel'))}   # 'pastel' ou 'nuit' (Vice City Night)
 

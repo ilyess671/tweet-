@@ -72,7 +72,12 @@ intacts. C'est la version que l'utilisateur teste en premier (#2, publiée le 1e
 Variante `--format=accroche` → `code-gta-vi-NN-accroche.mp4` = `debut` + gameplay en grand au début
 (1040×960, rétrécit à la pause), phrase d'accroche à l'écran dès l'image 0 (`accroche_texte`, défaut
 « Personne ne devine la suite 👀 »), zoom lent sur l'image figée, « Commente A, B ou C 👇 » dès les réponses.
-Stats : #1 normale 6,5 s / 1,2 % ; #2 `debut` 5,0 s / 0,76 % (519 vues) → le début ne retient toujours pas.
+Stats : #1 normale 6,5 s / 1,2 % ; #2 `debut` 5,0 s / 0,76 % (519 vues) ; #3 `accroche` 8,6 s / 1,55 %,
+18 j'aime en 3 h (meilleure). → format `accroche` par défaut pour les nouvelles vidéos.
+**Carte « Défi »** (validée) : quand la voix commence par une phrase d'accroche, ses mots s'affichent
+automatiquement, au rythme de la voix, dans une carte blanche sous le gameplay (titre `accroche_titre`,
+défaut « Défi » ; mots surlignés `accroche_surligne`), qui laisse la place à la carte situation à la pause.
+Refusé par l'utilisateur : texte par-dessus le gameplay, cercle sur la cible, cartes A/B/C à cadenas.
 
 ## Replay façon télé (extraits trop courts)
 `suite_segments: [[4.0, 6.83, 1.0], [4.6, 6.83, 0.4], [5.0, 6.2, 0.2]]` = [début, fin, vitesse] dans

@@ -207,7 +207,7 @@ const G0=CFG.hook2&&CFG.hook2.carte?{x:20,y:400,w:1040,h:820,r:40,c:[22,20,28,1]
 const H2=CFG.hook2||null;   // {mots:[[mot,t,'num'|''],...], cible:[fx,fy], verrous:true}
 if(H2&&H2.carte){document.getElementById('hook').style.display='none';
   document.getElementById('hcard').innerHTML=`<div class="kick"><div class="sq a">?</div>${H2.titre||'Défi'}</div><div class="ht">${H2.mots.map((m,i)=>`<span class="${m[2]==='hl'?'hl':''}" id="hw${i}">${m[0]}</span>`).join('')}</div>`
-    +(H2.verrous!==false?`<div class="row3">${['a','b','c'].map((k,i)=>`<div id="hl${i}"><div class="sq ${k}">${'ABC'[i]}</div>🔒</div>`).join('')}</div>`:'');}
+    +(H2.verrous===true?`<div class="row3">${['a','b','c'].map((k,i)=>`<div id="hl${i}"><div class="sq ${k}">${'ABC'[i]}</div>🔒</div>`).join('')}</div>`:'');}
 else if(H2){document.getElementById('hook').style.display='none';
   document.getElementById('bigh').innerHTML=H2.mots.map((m,i)=>m[0]==='br'?'<span class="br"></span>':`<span class="w ${m[2]||''}" id="bw${i}">${m[0]}</span>`).join('');
   if(H2.verrous!==false)document.getElementById('locks').innerHTML=['a','b','c'].map((k,i)=>`<div class="lk" id="lk${i}"><div class="sq ${k}">${'ABC'[i]}</div><span class="q">🔒</span></div>`).join('');}
