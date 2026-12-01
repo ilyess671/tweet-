@@ -3,12 +3,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:1080px;height:1920px;overflow:hidden;background:#4a89a0;font-family:'Inter Tight',sans-serif}
-.frame{position:relative;width:1080px;height:1920px;overflow:hidden;background:#4a89a0}
-.map{position:absolute;left:0;top:0;width:1179px;height:1570px;transform-origin:0 0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#023a70;font-family:'Inter Tight',sans-serif}
+.frame{position:relative;width:1080px;height:1920px;overflow:hidden;background:#023a70}
+.map{position:absolute;left:0;top:0;width:1176px;height:1469px;transform-origin:0 0}
 .map img{position:absolute;inset:0;width:100%;height:100%}
 .map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.zone{stroke:#fff;stroke-width:5;stroke-linejoin:round;fill-opacity:.82;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.zone{stroke:#fff;stroke-width:5;stroke-linejoin:round;fill-opacity:.6;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
 .blurmap img{filter:blur(9px) saturate(1.1) brightness(.92)}
 .vign{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,transparent 50%,rgba(10,30,50,.45))}
 
@@ -55,20 +55,20 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#4a89a0;font-fam
 </style></head><body>
 <div class="frame" id="f"></div>
 <script>
-// Coordonnées dans carte.png (1179×1570) — tracés approximatifs pour la maquette
+// Coordonnées dans carte.png (1176×1469) — tracés approximatifs pour la maquette
 const Z={
- vice:[[765,690],[900,645],[1020,720],[1080,900],[1080,1020],[960,1080],[810,1050],[720,960],[615,900],[645,780]],
- keys:[[180,1410],[360,1380],[540,1410],[720,1320],[810,1365],[660,1500],[420,1530],[210,1515]],
- mariana:[[300,1080],[600,1050],[720,1170],[690,1320],[450,1350],[300,1260]],
- gellhorn:[[165,495],[330,480],[360,600],[240,645],[150,600]],
- lummox:[[450,150],[690,135],[780,270],[720,360],[450,375],[390,270]],
- leonard:[[615,450],[960,420],[1020,570],[870,645],[630,600]],
- kelly:[[285,585],[600,555],[630,750],[450,840],[270,780]]
+ vice:[[700,560],[850,520],[960,540],[1050,600],[1060,820],[1040,920],[900,960],[760,990],[640,900],[600,780],[640,650]],
+ keys:[[160,1230],[330,1210],[420,1290],[560,1330],[720,1230],[740,1290],[560,1400],[330,1420],[180,1380]],
+ mariana:[[300,800],[560,780],[640,950],[620,1150],[420,1180],[290,1050]],
+ gellhorn:[[190,320],[330,310],[360,400],[270,440],[180,410]],
+ lummox:[[440,90],[700,70],[800,200],[760,300],[520,320],[400,220]],
+ leonard:[[600,330],[880,320],[930,500],[760,540],[600,480]],
+ kelly:[[290,380],[560,370],[600,600],[440,700],[290,640]]
 };
 const C={pink:'#ff8fc0',lilac:'#b49cff',mint:'#6fe0b4',peach:'#ffb27a',sky:'#7cc8ff',lemon:'#ffe066'};
 const poly=(k,c)=>`<polygon class="zone" points="${Z[k].map(p=>p.join(',')).join(' ')}" fill="${c}"/>`;
-const map=(s,tx,ty,svg='',cls='')=>`<div class="map ${cls}" style="transform:translate(${tx}px,${ty}px) scale(${s})"><img src="carte.png"><svg viewBox="0 0 1179 1570">${svg}</svg></div>`;
-const S0=1920/1570, TY0=0, TX0=(1080-1179*S0)/2;
+const map=(s,tx,ty,svg='',cls='')=>`<div class="map ${cls}" style="transform:translate(${tx}px,${ty}px) scale(${s})"><img src="carte.png"><svg viewBox="0 0 1176 1469">${svg}</svg></div>`;
+const S0=1920/1469, TY0=0, TX0=(1080-1176*S0)/2;
 // point carte -> écran
 const P=(x,y,s,tx,ty)=>[tx+x*s,ty+y*s];
 const pinSvg=(c='#ff4d8d')=>`<svg width="90" height="120" viewBox="0 0 90 120"><path d="M45 116C45 116 6 70 6 42a39 39 0 0 1 78 0c0 28-39 74-39 74z" fill="${c}" stroke="#fff" stroke-width="6"/><circle cx="45" cy="42" r="15" fill="#fff"/></svg>`;
@@ -80,15 +80,15 @@ if(f===1){ // QUESTION
   <div class="pill">📍 Où est Jason ? <b>#1</b></div>
   <div class="game"><div class="tag">❚❚ Pause</div><div class="stars"><span>★</span><span>★</span><span>★</span><span>★</span><span class="off">★</span><span class="off">★</span></div></div>
   <div class="quiz"><div class="q">Dans quel coin de Leonida<br>roule Jason ?</div>
-   <div class="ans"><i style="background:${C.pink}">A</i>Vice City<div class="mini" style="background-size:600px;background-position:-470px -330px"></div></div>
-   <div class="ans"><i style="background:${C.lilac}">B</i>Port Gellhorn<div class="mini" style="background-size:600px;background-position:-60px -230px"></div></div>
-   <div class="ans"><i style="background:${C.mint}">C</i>Leonida Keys<div class="mini" style="background-size:600px;background-position:-80px -700px"></div></div>
+   <div class="ans"><i style="background:${C.pink}">A</i>Vice City<div class="mini" style="background-size:600px;background-position:-379px -310px"></div></div>
+   <div class="ans"><i style="background:${C.lilac}">B</i>Port Gellhorn<div class="mini" style="background-size:600px;background-position:-73px -147px"></div></div>
+   <div class="ans"><i style="background:${C.mint}">C</i>Leonida Keys<div class="mini" style="background-size:600px;background-position:-93px -621px"></div></div>
   </div>
   <div class="com">Réponds A, B ou C en commentaire 👇</div>`;
 }
 if(f===2){ // RÉVÉLATION : zoom + comté coloré + carte photo épinglée
-  const s=1.75, tx=-990, ty=-330;
-  const [px,py]=P(930,790,s,tx,ty);
+  const s=1.75, tx=-905, ty=-207;
+  const [px,py]=P(860,690,s,tx,ty);
   el.innerHTML = map(s,tx,ty,poly('vice',C.pink))+
   `<div class="ring" style="left:${px}px;top:${py}px;width:180px;height:180px"></div>
    <div class="pin" style="left:${px}px;top:${py+8}px">${pinSvg()}</div>
@@ -97,8 +97,8 @@ if(f===2){ // RÉVÉLATION : zoom + comté coloré + carte photo épinglée
    <div class="sub" style="top:1590px">✓ Réponse A !</div>`;
 }
 if(f===3){ // LA COLLECTION : chaque bonne réponse reste sur la carte
-  const s=0.86, tx=(1080-1179*0.86)/2, ty=250;
-  const pts=[['vice',C.pink,930,790,'Vice City','-4deg','#2fd47e'],['keys',C.sky,480,1440,'Leonida Keys','3deg','#2fd47e'],['gellhorn',C.lilac,250,560,'Port Gellhorn','-2deg','#ff5d7a'],['lummox',C.mint,590,250,'Lummox','4deg','#2fd47e']];
+  const s=0.9, tx=(1080-1176*0.9)/2, ty=290;
+  const pts=[['vice',C.pink,860,690,'Vice City','-4deg','#2fd47e'],['keys',C.sky,300,1300,'Leonida Keys','3deg','#2fd47e'],['gellhorn',C.lilac,260,370,'Port Gellhorn','-2deg','#ff5d7a'],['lummox',C.mint,600,180,'Lummox','4deg','#2fd47e']];
   let svg=pts.map(p=>poly(p[0],p[1])).join('');
   let cards=pts.map(p=>{const [x,y]=P(p[2],p[3],s,tx,ty);return `<div class="card" style="left:${x}px;top:${y}px;--w:230px;--r:${p[5]};--fs:24px"><div class="ph" style="filter:hue-rotate(${Math.random()*200}deg) saturate(1.6) brightness(1.4)"></div><div class="nm">${p[4]}</div></div>`}).join('');
   el.innerHTML = `<div style="position:absolute;inset:-60px;background:url(carte.png) center/cover;filter:blur(30px) brightness(.9)"></div>`+map(s,tx,ty,svg,"framed")+cards+
@@ -106,9 +106,9 @@ if(f===3){ // LA COLLECTION : chaque bonne réponse reste sur la carte
    <div class="caption" style="top:1730px;font-size:96px">TON SCORE : 3/5</div>`;
 }
 if(f===4){ // MODE « PIN » : vrai GeoGuessr en commentaires
-  const s=1.25, tx=-380, ty=-40;
-  const [ax,ay]=P(930,790,s,tx,ty), [bx,by]=P(840,980,s,tx,ty);
-  el.innerHTML = map(s,tx,ty,poly('vice',C.pink).replace('fill-opacity:.82','')+'')+
+  const s=1.35, tx=-461, ty=-60;
+  const [ax,ay]=P(860,690,s,tx,ty), [bx,by]=P(770,880,s,tx,ty);
+  el.innerHTML = map(s,tx,ty,poly('vice',C.pink).replace('fill-opacity:.6','')+'')+
   `<svg style="position:absolute;inset:0" width="1080" height="1920"><line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#fff" stroke-width="8" stroke-dasharray="4 22" stroke-linecap="round"/></svg>
    <div class="pin" style="left:${ax}px;top:${ay}px">${pinSvg('#2fd47e')}</div>
    <div class="pin" style="left:${bx}px;top:${by}px">${pinSvg('#a58bff')}</div>
