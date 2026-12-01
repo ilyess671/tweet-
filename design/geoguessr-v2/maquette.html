@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800;1,900&family=Inter+Tight:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--violet:#1b1240;--violet2:#2a1b63;--pink:#ff3d8b;--orange:#ff9a3c;--teal:#2de2e6;--jaune:#ffd23f;--vert:#5fd35a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#000;font-family:'Inter Tight',sans-serif}
+.f{position:relative;width:1080px;height:1920px;overflow:hidden;background:#04213f}
+.photo{position:absolute;inset:0;background:url(photo.jpg) no-repeat;background-size:auto 2080px}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,5,30,.7),transparent 22%,transparent 58%,rgba(10,5,30,.85))}
+/* titre façon GTA */
+.badge{position:absolute;left:40px;top:90px;padding:14px 34px 16px 28px;background:var(--violet);border-radius:18px;transform:skewX(-10deg);
+  box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 0 3px rgba(255,255,255,.12)}
+.badge>div{transform:skewX(10deg);font:italic 900 70px/0.9 'Barlow Condensed';letter-spacing:.5px;text-transform:uppercase;
+  background:linear-gradient(90deg,var(--pink),var(--orange));-webkit-background-clip:text;color:transparent}
+.badge small{display:block;margin-top:6px;font:italic 800 28px 'Barlow Condensed';letter-spacing:4px;color:#fff;-webkit-text-fill-color:#fff}
+/* étoiles de recherche = timer */
+.wanted{position:absolute;right:40px;top:96px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.stars{display:flex;gap:6px}
+.stars svg{width:62px;height:62px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.7))}
+.tbar{width:404px;height:12px;border-radius:6px;background:rgba(255,255,255,.25);overflow:hidden}
+.tbar i{display:block;height:100%;background:linear-gradient(90deg,var(--jaune),var(--orange))}
+/* boussole du HUD */
+.compass{position:absolute;left:240px;right:240px;top:300px;height:56px;border-radius:12px;background:rgba(12,6,32,.55);overflow:hidden;
+  display:flex;align-items:center;justify-content:space-around;font:italic 800 34px 'Barlow Condensed';color:rgba(255,255,255,.85)}
+.compass b{color:var(--pink)}
+.compass::after{content:"";position:absolute;left:50%;top:0;width:4px;height:100%;background:var(--teal);transform:translateX(-50%)}
+/* barre de question */
+.question{position:absolute;left:40px;right:40px;bottom:120px;padding:30px 36px;border-radius:30px;background:rgba(27,18,64,.88);
+  box-shadow:0 20px 50px rgba(0,0,0,.5),inset 0 0 0 3px rgba(255,255,255,.1);color:#fff;font:800 54px/1.08 'Inter Tight';letter-spacing:-1px}
+.question em{font-style:normal;background:linear-gradient(90deg,var(--pink),var(--orange));-webkit-background-clip:text;color:transparent}
+/* petite carte dans le coin (GeoGuessr) */
+.mini{position:absolute;right:40px;border-radius:26px;overflow:hidden;border:5px solid #fff;box-shadow:0 20px 50px rgba(0,0,0,.55);background:#04213f}
+.mini .m{position:absolute;inset:0;background:url(carte.png) no-repeat}
+.guess{position:absolute;right:40px;padding:16px 0;border-radius:999px;background:var(--vert);color:#fff;text-align:center;
+  font:italic 900 40px 'Barlow Condensed';letter-spacing:2px;box-shadow:0 8px 0 #3a9a37,0 18px 30px rgba(0,0,0,.4)}
+/* repères */
+.pin{position:absolute;transform:translate(-50%,-100%)}
+.lab{position:absolute;transform:translate(-50%,0);white-space:nowrap;padding:8px 18px;border-radius:999px;background:rgba(27,18,64,.92);color:#fff;
+  font:800 30px 'Inter Tight';box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.lab b{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;margin-right:10px;color:#fff;font:900 26px 'Inter Tight'}
+.cta{position:absolute;left:0;right:0;text-align:center}
+.cta span{display:inline-block;padding:16px 34px;border-radius:999px;background:#fff;font:800 40px 'Inter Tight';color:var(--violet);box-shadow:0 12px 30px rgba(0,0,0,.4)}
+/* carte plein écran */
+.map{position:absolute;left:0;top:0;width:1176px;height:1469px;transform-origin:0 0}
+.map img{position:absolute;inset:0;width:100%;height:100%}
+.map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dist{position:absolute;transform:translate(-50%,-50%);padding:10px 22px;border-radius:999px;background:#fff;color:var(--violet);font:900 34px 'Inter Tight';box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.band{position:absolute;left:0;right:0;padding:26px 0 30px;text-align:center;background:linear-gradient(90deg,transparent,rgba(12,6,32,.88) 15%,rgba(12,6,32,.88) 85%,transparent)}
+.band .big{font:italic 900 150px/0.9 'Barlow Condensed';text-transform:uppercase;letter-spacing:1px;background:linear-gradient(180deg,#fff3b0,var(--jaune) 45%,var(--orange));-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 6px 0 rgba(0,0,0,.6))}
+.band .sm{margin-top:8px;font:italic 800 46px 'Barlow Condensed';letter-spacing:6px;color:#fff;text-transform:uppercase}
+.card{position:absolute;width:360px;border-radius:24px;background:#fff;padding:8px 8px 0;box-shadow:0 24px 50px rgba(0,0,0,.5);transform:translate(-50%,-100%) rotate(-3deg)}
+.card .ph{width:100%;aspect-ratio:16/9;border-radius:17px;background:url(photo.jpg) center/cover}
+.card .nm{padding:9px 0 12px;text-align:center;font:900 30px 'Inter Tight';color:var(--violet);text-transform:uppercase}
+.result{position:absolute;left:40px;right:40px;bottom:110px;padding:34px 40px 40px;border-radius:34px;background:rgba(27,18,64,.94);color:#fff;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 0 0 3px rgba(255,255,255,.1)}
+.result .row{display:flex;justify-content:space-between;align-items:flex-end}
+.result .pts{font:italic 900 110px/0.9 'Barlow Condensed';color:var(--jaune)}
+.result .pts small{font-size:48px;color:#fff;margin-left:10px}
+.result .km{text-align:right;font:800 30px 'Inter Tight';color:rgba(255,255,255,.7)}
+.result .km b{display:block;font:italic 900 64px 'Barlow Condensed';color:#fff}
+.result .bar{margin-top:24px;height:30px;border-radius:15px;background:rgba(255,255,255,.15);overflow:hidden}
+.result .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--jaune),var(--orange));border-radius:15px;box-shadow:0 0 30px rgba(255,210,63,.7)}
+.result .txt{margin-top:22px;font:800 40px 'Inter Tight'}
+</style></head><body><div class="f" id="f"></div>
+<script>
+const f=+(new URLSearchParams(location.search).get('f')||1);
+const el=document.getElementById('f');
+const C={A:'#ff3d8b',B:'#2a8bff',C:'#ff9a3c'};
+const P={A:[260,370],B:[830,720],C:[300,1300]};      // coordonnées sur la carte (1176×1469)
+const NOM={A:'Port Gellhorn',B:'Vice City',C:'Leonida Keys'};
+const starSvg=on=>`<svg viewBox="0 0 24 24"><path d="M12 1.8l3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7L1 9.1l7-.8z" fill="${on?'#ffd23f':'rgba(255,255,255,.22)'}" stroke="${on?'#b88a00':'rgba(255,255,255,.55)'}" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+const wanted=(n,bar)=>`<div class="wanted"><div class="stars">${[0,1,2,3,4,5].map(i=>starSvg(i<n)).join('')}</div><div class="tbar"><i style="width:${bar}%"></i></div></div>`;
+const pinSvg=(c,txt,w=80)=>`<svg width="${w}" height="${w*1.33}" viewBox="0 0 90 120"><path d="M45 116C45 116 6 70 6 42a39 39 0 0 1 78 0c0 28-39 74-39 74z" fill="${c}" stroke="#fff" stroke-width="6"/>${txt?`<text x="45" y="56" text-anchor="middle" font-family="Inter Tight" font-weight="900" font-size="40" fill="#fff">${txt}</text>`:'<circle cx="45" cy="42" r="15" fill="#fff"/>'}</svg>`;
+const flag=`<svg width="110" height="130" viewBox="0 0 110 130"><rect x="10" y="6" width="9" height="122" rx="4" fill="#fff"/><path d="M19 8h78l-14 24 14 24H19z" fill="#111" stroke="#fff" stroke-width="4"/><g fill="#fff"><rect x="23" y="12" width="12" height="11"/><rect x="47" y="12" width="12" height="11"/><rect x="71" y="12" width="12" height="11"/><rect x="35" y="23" width="12" height="11"/><rect x="59" y="23" width="12" height="11"/><rect x="23" y="34" width="12" height="11"/><rect x="47" y="34" width="12" height="11"/><rect x="71" y="34" width="10" height="11"/></g></svg>`;
+const head=`<div class="badge"><div>Où est Jason ?<small>#1 · Leonida</small></div></div>`;
+const compass=`<div class="compass"><span>SO</span><span>O</span><b>NO</b><span>N</span><span>NE</span></div>`;
+const mapView=(s,tx,ty,inner='')=>`<div class="map" style="transform:translate(${tx}px,${ty}px) scale(${s})"><img src="carte.png"><svg viewBox="0 0 1176 1469">${inner}</svg></div>`;
+
+if(f===1){ // la photo en plein écran, on « regarde autour »
+  el.innerHTML=`<div class="photo" style="background-position:-1250px -150px"></div><div class="shade"></div>${head}${wanted(0,100)}${compass}
+  <div class="mini" style="bottom:470px;width:300px;height:250px"><div class="m" style="background-size:300px auto;background-position:0 -60px"></div></div>
+  <div class="guess" style="bottom:388px;width:300px">DEVINE</div>
+  <div class="question">Dans quel coin de <em>Leonida</em> on est&nbsp;?</div>`;
+}
+if(f===2){ // la carte s'agrandit, A/B/C posés dessus, timer étoiles
+  const W=1000,H=980,s=H/1469,ox=(W-1176*s)/2;
+  const pins=['A','B','C'].map(k=>{const [x,y]=P[k];const X=ox+x*s,Y=y*s;return `<div class="pin" style="left:${X}px;top:${Y}px">${pinSvg(C[k],k,78)}</div><div class="lab" style="left:${X+(k==='B'?-40:k==='A'?80:120)}px;top:${Y+12}px"><b style="background:${C[k]}">${k}</b>${NOM[k]}</div>`}).join('');
+  el.innerHTML=`<div class="photo" style="background-position:-1600px -150px"></div><div class="shade"></div>${head}${wanted(3,50)}
+  <div class="cta" style="top:640px"><span>Réponds A, B ou C en commentaire 👇</span></div>
+  <div class="mini" style="left:40px;right:40px;bottom:120px;height:${H}px;width:auto"><div class="m" style="background-size:auto ${H}px;background-position:${ox}px 0"></div>${pins}</div>`;
+}
+if(f===3){ // résultat : drapeau, mauvaises réponses reliées en pointillés avec la distance
+  const s=1.2,tx=-200,ty=150;const sc=(k)=>[tx+P[k][0]*s,ty+P[k][1]*s];
+  const [bx,by]=sc('B'),[ax,ay]=sc('A'),[cx,cy]=sc('C');
+  const line=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="7" stroke-dasharray="2 20" stroke-linecap="round"/>`;
+  el.innerHTML=mapView(s,tx,ty)+`<svg style="position:absolute;inset:0" width="1080" height="1920">${line(ax,ay-40,bx,by-30)}${line(cx,cy-40,bx,by-30)}</svg>
+   <div class="pin" style="left:${ax}px;top:${ay}px;opacity:.75;filter:grayscale(.7)">${pinSvg(C.A,'A',70)}</div>
+   <div class="pin" style="left:${cx}px;top:${cy}px;opacity:.75;filter:grayscale(.7)">${pinSvg(C.C,'C',70)}</div>
+   <div class="dist" style="left:${(ax+bx)/2}px;top:${(ay+by)/2-40}px">A · 54 km</div>
+   <div class="dist" style="left:${(cx+bx)/2+40}px;top:${(cy+by)/2-30}px">C · 63 km</div>
+   <div style="position:absolute;left:${bx-14}px;top:${by-126}px">${flag}</div>
+   <div class="card" style="left:${bx}px;top:${by-150}px"><div class="ph"></div><div class="nm">Centre-ville</div></div>
+   <div class="band" style="top:90px"><div class="big">Réponse B !</div><div class="sm">Vice City</div></div>`;
+}
+if(f===4){ // le score façon GeoGuessr, zoom sur le lieu
+  const s=1.6,tx=540-830*s,ty=760-720*s;
+  const zone=[[760,560],[840,520],[900,560],[920,640],[960,600],[1000,540],[1040,560],[1060,700],[1050,830],[1000,860],[960,820],[900,820],[860,880],[820,960],[760,990],[720,920],[740,840],[700,760],[720,660]];
+  el.innerHTML=mapView(s,tx,ty,`<polygon points="${zone.map(p=>p.join(',')).join(' ')}" fill="#ff3d8b" fill-opacity=".35" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke"/>`)+
+  `<div style="position:absolute;left:${540-14}px;top:${760-126}px">${flag}</div>
+   <div class="pin" style="left:500px;top:770px">${pinSvg(C.B,'B',74)}</div>
+   <div class="band" style="top:90px"><div class="big" style="font-size:120px">Vice City</div><div class="sm">Centre-ville</div></div>
+   <div class="result"><div class="row"><div class="pts">5 000<small>pts</small></div><div class="km">distance<b>0 km</b></div></div>
+    <div class="bar"><i></i></div><div class="txt">Pile dessus ! Et toi, t'avais trouvé ? 👀</div></div>`;
+}
+</script></body></html>
