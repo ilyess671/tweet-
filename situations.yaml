@@ -118,6 +118,8 @@ videos:
   - numero: 5
     titre_gameplay: "Madame la directrice"
     pause_a: 4.0                # les deux flics avancent, main sur l'arme
+    duree_intro: 4.0            # 4 s d'intro pour laisser la place à l'accroche vocale (3,2 s)
+    accroche_voix: accroche-vrai-joueur.mp3
     revelation_a: 8.3           # la caméra lâche les flics et suit la femme en jupe rouge
     situation: "Jason filme une potentielle bavure policière."
     surligne: [bavure, policière]
