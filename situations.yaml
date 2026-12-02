@@ -144,6 +144,7 @@ videos:
     titre_gameplay: "Vente au garage"
     pause_a: 4.0                # le couple sort du garage
     duree_intro: 4.0            # commence sur la voiture + le menu de vente (meilleure accroche)
+    accroche_voix: accroche-vrai-joueur.mp3
     revelation_a: 5.25          # une pièce de la voiture vole et percute Jason
     situation: "Jason et Lucia vendent leur voiture au garage."
     surligne: [vendent, leur, voiture]
@@ -165,4 +166,5 @@ videos:
       [whispers] Regarde bien…
       [laughs] Réponse C ! À peine sortie, la voiture balance un morceau de carrosserie dans la grosse tête de Jason. Rancunière, la bagnole.
       [warm] Et toi, t'avais trouvé ? Abonne-toi pour la prochaine situation !
-    ajustements: {}
+    ajustements:
+      coupes: [[1.35, 2.15], [5.25, 9.6]]   # blanc après « situation » + sans « Une de perdue, dix de retrouvées »
