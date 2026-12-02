@@ -91,6 +91,7 @@ videos:
     titre_gameplay: "Accident à vélo"
     pause_a: 4.0                # Jason est au sol, juste avant qu'il se relève
     duree_intro: 4.0            # on garde tout l'accident au début (c'est l'accroche)
+    accroche_phrase: "T'es un vrai joueur de GTA VI si tu devines la suite 👀"   # carte « Défi » (la voix n'a pas d'accroche)
     revelation_a: 4.6           # il se relève (les coups de poing tombent sur « B et C »)
     suite_depuis: 0.0           # la suite rejoue l'accident depuis le début, en vitesse normale
     situation: "Jason se fait renverser à vélo par une voiture."

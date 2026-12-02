@@ -373,6 +373,13 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
            'court': v.get('format') in FORMATS,
            'accroche': FORMATS.get(v.get('format'), {}).get('accroche', False),
            'hook': v.get('accroche_texte', 'Personne ne devine la suite 👀')}
+    if FORMATS.get(v.get('format'), {}).get('accroche') and not R['acc_t'] and v.get('accroche_phrase'):
+        # pas d'accroche dans la voix : la phrase s'affiche mot à mot à rythme fixe pendant l'intro
+        hl = {norm(w) for w in v.get('accroche_surligne', ['vrai', 'joueur', 'gta', 'vi', '99', 'gens', 'personne'])}
+        mots = v['accroche_phrase'].split()
+        pas = min(0.22, max(0.08, (T['pause'] - 0.9) / max(1, len(mots))))
+        cfg['hook2'] = {'carte': True, 'titre': v.get('accroche_titre', 'Défi'),
+                        'mots': [[w, -0.4 if i == 0 else 0.1 + (i - 1) * pas, 'hl' if norm(w) in hl else ''] for i, w in enumerate(mots)]}  # 1er mot net dès l'image 0
     if FORMATS.get(v.get('format'), {}).get('accroche') and R['acc_t']:
         # la phrase d'accroche dite par la voix s'affiche mot à mot dans la carte « Défi »
         hl = {norm(w) for w in v.get('accroche_surligne', ['vrai', 'joueur', 'gta', 'vi', '99', 'gens', 'personne'])}
