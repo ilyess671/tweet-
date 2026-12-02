@@ -78,6 +78,10 @@ Stats : #1 normale 6,5 s / 1,2 % ; #2 `debut` 5,0 s / 0,76 % (519 vues) ; #3 `ac
 automatiquement, au rythme de la voix, dans une carte blanche sous le gameplay (titre `accroche_titre`,
 défaut « Défi » ; mots surlignés `accroche_surligne`), qui laisse la place à la carte situation à la pause.
 Refusé par l'utilisateur : texte par-dessus le gameplay, cercle sur la cible, cartes A/B/C à cadenas.
+Accroche enregistrée à part (réutilisable d'une vidéo à l'autre) : `accroche_voix: accroche-vrai-joueur.mp3`
+(fichier dans `entrees/`) → jouée à 0,1 s, mots de la carte calés sur sa transcription, son du jeu baissé
+dessous. La pause doit tomber après (sinon augmenter `duree_intro`). Sans voix : `accroche_phrase:` (rythme fixe).
+Fichiers d'accroche disponibles : `accroche-vrai-joueur.mp3` (« T'es un vrai joueur de GTA VI si tu devines la suite », 3,2 s).
 
 ## Replay façon télé (extraits trop courts)
 `suite_segments: [[4.0, 6.83, 1.0], [4.6, 6.83, 0.4], [5.0, 6.2, 0.2]]` = [début, fin, vitesse] dans

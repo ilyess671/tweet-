@@ -373,7 +373,21 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
            'court': v.get('format') in FORMATS,
            'accroche': FORMATS.get(v.get('format'), {}).get('accroche', False),
            'hook': v.get('accroche_texte', 'Personne ne devine la suite 👀')}
-    if FORMATS.get(v.get('format'), {}).get('accroche') and not R['acc_t'] and v.get('accroche_phrase'):
+    acc_voix = None
+    if FORMATS.get(v.get('format'), {}).get('accroche') and not R['acc_t'] and v.get('accroche_voix'):
+        # phrase d'accroche enregistrée à part (réutilisable) : jouée à 0,1 s, mots de la carte calés dessus
+        acc_voix = ENTREES / v['accroche_voix']
+        d = CACHE / 'accroches' / acc_voix.stem; d.mkdir(parents=True, exist_ok=True)
+        ws = [w for w in transcrire(acc_voix, d)['words'] if w.get('type') == 'word' and norm(w['text'])]
+        hl = {norm(w) for w in v.get('accroche_surligne', ['vrai', 'joueur', 'gta', 'vi', '99', 'gens', 'personne'])}
+        mots = [[w['text'].strip(' «»".'), w['start'] + 0.1, 'hl' if norm(w['text']) in hl else ''] for w in ws]
+        mots[0][1] = -0.4                                    # 1er mot net dès l'image 0
+        if v.get('accroche_emoji', '👀'):
+            mots.append([v.get('accroche_emoji', '👀'), ws[-1]['end'] + 0.15, ''])
+        cfg['hook2'] = {'carte': True, 'titre': v.get('accroche_titre', 'Défi'), 'mots': mots}
+        if duree(acc_voix) + 0.2 > T['pause']:
+            print(f"#{num:02d} attention : l'accroche ({duree(acc_voix):.1f} s) dépasse la pause ({T['pause']:.1f} s) ; augmenter duree_intro")
+    elif FORMATS.get(v.get('format'), {}).get('accroche') and not R['acc_t'] and v.get('accroche_phrase'):
         # pas d'accroche dans la voix : la phrase s'affiche mot à mot à rythme fixe pendant l'intro
         hl = {norm(w) for w in v.get('accroche_surligne', ['vrai', 'joueur', 'gta', 'vi', '99', 'gens', 'personne'])}
         mots = v['accroche_phrase'].split()
@@ -444,6 +458,11 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
          f"[0:a]atrim={c:.3f},asetpts=PTS-STARTPTS,afade=t=in:d=0.05,adelay={d2}|{d2}[v2];"
          f"[v1][v2]amix=inputs=2:normalize=0,aformat=channel_layouts=stereo,aresample=48000,apad,atrim=0:{M['duree']:.3f}[v]",
          '-map', '[v]', a('voix_placee.wav')])
+    if acc_voix:   # ajoute la phrase d'accroche au début de la piste voix
+        run(['ffmpeg', '-v', 'error', '-y', '-i', a('voix_placee.wav'), '-i', str(acc_voix), '-filter_complex',
+             '[1:a]aformat=channel_layouts=stereo,aresample=48000,adelay=100|100[h];[0:a][h]amix=inputs=2:duration=first:normalize=0[v]',
+             '-map', '[v]', a('voix_placee2.wav')])
+        (work / 'voix_placee2.wav').replace(work / 'voix_placee.wav')
     S.mix(evenements(T), M['duree'], a('bruitages.wav'))
     # sons de mème placés sur la voix : sons: [[temps dans la voix d'origine, 'vine_boom' ou fichier de entrees/], ...]
     sh = lambda t: remap(E, t)
@@ -459,9 +478,9 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
     SORTIES.mkdir(exist_ok=True)
     run(['ffmpeg', '-v', 'error', '-y', '-i', a('video_muette.mp4'), '-i', a('voix_placee.wav'), '-i', a('bruitages.wav'),
          '-i', a('jeu_intro.wav'), '-i', a('jeu_suite.wav'), '-i', a('memes.wav'), '-filter_complex',
-         f"[1:a]volume={reg['volume_voix_db']}dB,asplit=2[vo][vsc];"
+         f"[1:a]volume={reg['volume_voix_db']}dB,asplit=3[vo][vsc][vsc2];"
          f"[2:a]volume={reg['volume_bruitages_db']}dB[fx];"
-         f"[3:a]volume={reg['volume_jeu_db']}dB,apad[g];"
+         f"[3:a]volume={reg['volume_jeu_db']}dB,apad,atrim=0:{M['duree']:.3f}[g0];[g0][vsc2]sidechaincompress=threshold=0.02:ratio=6:attack=15:release=300:makeup=1[g];"
          f"[4:a]volume={reg['volume_suite_db']}dB,adelay={dr}|{dr},apad,atrim=0:{M['duree']:.3f}[s0];"
          "[s0][vsc]sidechaincompress=threshold=0.02:ratio=8:attack=15:release=350:makeup=1[s];"
          f"[5:a]volume={reg.get('volume_memes_db', 0)}dB[m];"
