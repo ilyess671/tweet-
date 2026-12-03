@@ -5,7 +5,7 @@ const fs = require('fs');
 const { simulate } = require('./sim.js');
 const N = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const essais = Number(process.argv[3] || 3000);
-let s = 12345; const R = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+let s = Number(process.argv[4] || 12345); const R = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 const pick = (a, b) => a + (b - a) * R();
 const round = (x, k = 2) => Math.round(x * 10 ** k) / 10 ** k;
 const FORTS = ['frole', 'demitour', 'cle', 'super', 'mange', 'cadenas'];
@@ -26,6 +26,12 @@ function note(r) {
   const long = duree / 15;                                                        // barème proportionnel à la durée
   let sc = Math.min(froles.length, 8 * long) * 3 + Math.min(n('demitour'), 6 * long) + Math.min(n('mange'), 3) * 3;
   sc -= Math.max(0, n('demitour') - 10 * long) * 1.5;                           // pas d'hésitation sans fin
+  const demis = ev.filter(e => e.type === 'demitour').map(e => e.t);
+  for (let i = 1; i < demis.length; i++) if (demis[i] - demis[i - 1] < 0.9) sc -= 3;   // hésitation sur place
+  for (let k = 0; k < 3; k++) {                                                  // des frôlements dans chaque tiers
+    const a = r.tDepart + duree * k / 3, b = r.tDepart + duree * (k + 1) / 3;
+    if (!froles.some(f => f.t >= a && f.t < b)) sc -= 8;
+  }
   for (const c of ev.filter(e => e.type === 'cadenas'))                         // frayeur juste avant chaque cadenas
     if (froles.some(f => f.t < c.t && c.t - f.t < 2.5)) sc += 4;
   if (froles.length && froles[0].t - r.tDepart < 3) sc += 3;                     // danger tout de suite

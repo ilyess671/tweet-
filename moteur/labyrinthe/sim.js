@@ -103,7 +103,7 @@
         for (const d of peureuses) if ((d.get(k) ?? 99) <= 3) s -= 2;
         const pa = pastilles.get(k);
         if (super_.has(k) && pa && pa.mangee === null && !(n[0] === etapes[H.etape][0] && n[1] === etapes[H.etape][1])) s += procheIci <= 4 ? -4 : 8;
-        if (dr === -H.dir[0] && dc === -H.dir[1] && (H.dir[0] || H.dir[1])) s += 0.8;
+        if (dr === -H.dir[0] && dc === -H.dir[1] && (H.dir[0] || H.dir[1])) s += t - H.dernierDemi < 1.2 ? 9 : 1.5;   // pas d'aller-retour sur place
         s += rand() * hesite;
         if (s < bs) { bs = s; best = n; }
       }
