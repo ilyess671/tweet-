@@ -1,7 +1,7 @@
 // Simulation déterministe de la course-poursuite dans le labyrinthe (même code dans Node et dans la page).
 // Le héros suit un trajet écrit à la main (étapes), les poursuivantes le chassent toutes seules
 // (plus court chemin vers lui, ou vers l'endroit où il va pour l'embusquée).
-// simulate(niveau) → { frames (30 i/s), pastilles mangées, événements, temps clés }.
+// simulate(niveau) → { frames (120 i/s), pastilles mangées, événements, temps clés }.
 (function (root) {
   const DIRS = [[-1, 0], [0, -1], [1, 0], [0, 1]];          // haut, gauche, bas, droite (ordre de préférence)
   const key = (r, c) => r * 100 + c;
@@ -48,7 +48,7 @@
 
   function simulate(N) {
     const G = grille(N.labyrinthe), P = N.poursuite || {};
-    const FPS = 30, SUB = 4, dt = 1 / (FPS * SUB);
+    const FPS = 120, SUB = 1, dt = 1 / (FPS * SUB);   // une image de simulation tous les 1/120 s (pour les ralentis)
     const rand = rng(P.graine || 1);
     const start = G.find('P')[0], cle = G.find('K')[0], barreaux = G.find('=')[0];
     const portePrison = [barreaux[0] + 1, barreaux[1]];
@@ -190,7 +190,7 @@
       return m;
     })();
     return {
-      frames, events: ev, trajet, tOuvre, tDepart, minDist,
+      frames, fps: FPS, events: ev, trajet, tOuvre, tDepart, minDist,
       pastilles: [...pastilles.values()], cle, barreaux, portePrison, W: G.W, H: G.H, grille: G.g,
       prison: G.find('C'), maison,
     };

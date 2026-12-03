@@ -13,11 +13,62 @@ const C = window.CONFIG, N = C.niveau;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const S = Labyrinthe.simulate(N);
 const CELL = 70, MW = S.W * CELL, MH = S.H * CELL, X0 = (1080 - MW) / 2, Y0 = Math.max(165, (1920 - MH) / 2);
-const FPS = 30;
+const FPS = S.fps;
 const tD = S.tDepart, tO = S.tOuvre;
 const T = { ouvre: tO, zoom: tO + 0.15, barreaux: tO + 0.7, sortie: tO + 1.25, coeur: tO + 1.6 };
-T.duree = T.coeur + 2.6;
-window.TIMELINE = T; window.SIM = { events: S.events, tDepart: tD, tOuvre: tO };
+T.duree = T.coeur + 2.0;
+
+// Distance mini héros ↔ poursuivante qui chasse, à un instant du jeu
+const frameA = t => S.frames[Math.max(0, Math.min(S.frames.length - 1, Math.floor(t * FPS + 1e-6)))];
+function danger(t) {
+  const F = frameA(t); let d = 99;
+  for (const g of F.g) if (g.mode === 'chasse') d = Math.min(d, Math.hypot(g.x - F.h.x, g.y - F.h.y));
+  return d;
+}
+// Ralenti sur le frôlement le plus serré (de préférence juste avant la super-pastille) + arrêt sur image quand il en mange une
+const EFFETS = [];
+{
+  const sup = S.events.find(e => e.type === 'super');
+  const froles = S.events.filter(e => e.type === 'frole').map(e => {
+    let tm = e.t, dm = 99;
+    for (let x = e.t; x < e.t + .7; x += 1 / FPS) { const d = danger(x); if (d < dm) { dm = d; tm = x; } }
+    return { t: tm, d: dm };
+  });
+  const avant = sup ? froles.filter(f => f.t < sup.t && sup.t - f.t < 2) : [];
+  const choix = (avant.length ? avant : froles).sort((a, b) => a.d - b.d)[0];
+  if (choix) EFFETS.push({ type: 'ralenti', s0: choix.t - .3, s1: choix.t + .15, f: .3 });
+  const m = S.events.find(e => e.type === 'mange');
+  if (m) EFFETS.push({ type: 'arret', s0: m.t, s1: m.t, gel: .28 });
+  EFFETS.sort((a, b) => a.s0 - b.s0);
+}
+const NOEUDS = [[0, 0]];       // [temps vidéo, temps du jeu]
+for (const e of EFFETS) {
+  const [v, j] = NOEUDS[NOEUDS.length - 1];
+  if (e.s0 < j) continue;
+  const v0 = v + (e.s0 - j); NOEUDS.push([v0, e.s0]);
+  NOEUDS.push(e.type === 'arret' ? [v0 + e.gel, e.s0] : [v0 + (e.s1 - e.s0) / e.f, e.s1]);
+  e.v0 = v0; e.v1 = NOEUDS[NOEUDS.length - 1][0];
+}
+function versJeu(v) {
+  for (let i = NOEUDS.length - 1; i >= 0; i--) {
+    const [v0, j0] = NOEUDS[i];
+    if (v >= v0) { const n = NOEUDS[i + 1]; return n ? j0 + (v - v0) / (n[0] - v0) * (n[1] - j0) : j0 + (v - v0); }
+  }
+  return v;
+}
+function versVideo(j) {
+  for (let i = NOEUDS.length - 1; i >= 0; i--) {
+    const [v0, j0] = NOEUDS[i];
+    if (j >= j0) { const n = NOEUDS[i + 1]; return n ? (n[1] > j0 ? v0 + (j - j0) / (n[1] - j0) * (n[0] - v0) : n[0]) : v0 + (j - j0); }
+  }
+  return j;
+}
+const TV = Object.fromEntries(Object.entries(T).map(([k, x]) => [k, versVideo(x)]));
+window.TIMELINE = TV;
+window.SIM = {
+  tDepart: versVideo(tD), tOuvre: versVideo(tO), effets: EFFETS.map(e => ({ type: e.type, t: e.v0, fin: e.v1 })),
+  events: S.events.map(e => ({ ...e, t: e.type === 'mange' ? (EFFETS.find(x => x.type === 'arret')?.v0 ?? versVideo(e.t)) : versVideo(e.t) })),
+};
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const prog = (t, a, b) => clamp((t - a) / (b - a));
@@ -107,20 +158,32 @@ function camera(t) {
   const zf = { s: 1.75, x: px(prisonC[1]), y: py(prisonC[0] + 1.6) };
   const mix = (a, b, k) => ({ s: a.s + (b.s - a.s) * k, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
   let c;
-  if (t < tD) c = mix(zp, full, eio(prog(t, tD - 1.35, tD - 0.45)));
+  if (t < tD) { const a = Math.max(.25, tD - 1.35); c = mix(zp, full, eio(prog(t, a, a + .75))); }
   else if (t < T.zoom) c = full;
   else c = mix(full, zf, eio(prog(t, T.zoom, T.zoom + .8)));
+  if (t >= tD && t < T.ouvre) {
+    const F = frameA(t), hx = px(F.h.x), hy = py(F.h.y);
+    let z = 0;
+    for (const e of S.events) {
+      const a = { frole: .12, cle: .14, super: .18, mange: .2 }[e.type]; if (!a) continue;
+      const k = t - e.t; if (k > 0 && k < .9) z = Math.max(z, a * Math.min(1, k / .08) * Math.pow(1 - k / .9, 2));
+    }
+    for (const e of EFFETS) if (e.type === 'ralenti') z = Math.max(z, .5 * eio(prog(t, e.s0 - .12, e.s0 + .05)) * (1 - eio(prog(t, e.s1, e.s1 + .35))));
+    const k = z / (1 + z);
+    c = { s: c.s * (1 + z), x: c.x + (hx - c.x) * k * 1.4, y: c.y + (hy - c.y) * k * 1.4 };
+  }
   // la caméra ne sort jamais du labyrinthe (pas de bande vide au bord)
   const hw = (MW + 16) / 2 / c.s, hh = (MH + 16) / 2 / c.s;
   c.x = clamp(c.x, X0 - 8 + hw, X0 + MW + 8 - hw); c.y = clamp(c.y, Y0 - 8 + hh, Y0 + MH + 8 - hh);
   return c;
 }
 
-function etat(t) { return S.frames[clamp(Math.floor(t * FPS + 1e-6), 0, S.frames.length - 1)]; }
+const etat = frameA;
 const ev = (type) => S.events.filter(e => e.type === type);
 const tCle = (ev('cle')[0] || {}).t ?? 1e9, tSuper = (ev('super')[0] || {}).t ?? 1e9;
 
-window.render = function (t) {
+window.render = function (tv) {
+  const t = versJeu(tv);
   const F = etat(t);
   etoiles(t);
   // secousse sur les frôlements
@@ -198,14 +261,15 @@ window.render = function (t) {
   const ringsG = ['#ff3b5c', '#ff8a2a'];
   F.g.forEach((g, j) => {
     const x = px(g.x), y = py(g.y);
+    if (t > T.ouvre + .45) return;                        // elles disparaissent quand la prison s'ouvre
     if (g.mode === 'vole') { jeton(IMG.poursuivante, x, y, 46, { ring: '#9aa8ff', alpha: .55, tilt: t * 14 }); return; }
     const peur = g.mode === 'peur', flash = peur && g.peur < 1.6 && Math.floor(t * 8) % 2 === 0;
     const fin = prog(t, T.ouvre, T.ouvre + .5);
     const wob = peur ? Math.sin(t * 30 + j) * .12 : Math.sin(t * 9 + j) * .06;
     const inhouse = g.mode === 'maison' ? Math.sin(t * 6 + j * 2) * 8 : 0;
-    jeton(IMG.poursuivante, x, y + inhouse, 88, {
+    jeton(IMG.poursuivante, x, y + inhouse, 88 * (1 - .5 * fin), {
       ring: peur ? (flash ? '#ffffff' : '#4d7cff') : ringsG[j % 2], glow: peur ? '#4d7cff' : ringsG[j % 2],
-      tint: peur ? (flash ? 'rgba(255,255,255,.55)' : 'rgba(40,90,255,.55)') : null, tilt: wob, flip: g.dx < 0, alpha: 1 - fin * .55,
+      tint: peur ? (flash ? 'rgba(255,255,255,.55)' : 'rgba(40,90,255,.55)') : null, tilt: wob, flip: g.dx < 0, alpha: 1 - fin,
     });
   });
 
@@ -213,7 +277,15 @@ window.render = function (t) {
   const moving = F.h.bouge;
   const pulse = moving ? Math.abs(Math.sin(t * 14)) * .08 : 0;
   const hx2 = px(hx) + (sortie ? 46 * sortie : 0);
-  jeton(IMG.heros, hx2, py(hy), 92, { ring: '#ffd23f', glow: '#ffe066', tilt: moving ? F.h.dx * .12 : 0, flip: F.h.dx < 0, squash: pulse * (F.h.dx ? 1 : -1) * .5 });
+  const peurOn = F.g.some(g => g.mode === 'peur') && t < T.ouvre;
+  const grand = peurOn ? 1 + .18 * eo(prog(t, tSuper, tSuper + .25)) : 1;
+  if (moving) for (let i = 4; i >= 1; i--) {         // traînée
+    const P = etat(t - i * .035);
+    jeton(IMG.heros, px(P.h.x), py(P.h.y), 92 * grand * (1 - i * .08), { ring: peurOn ? '#9fe8ff' : '#ffd23f', glow: 'transparent', alpha: .16 - i * .03, flip: F.h.dx < 0 });
+  }
+  if (peurOn) { ctx.save(); const r = 70 + 10 * Math.sin(t * 20); const g = ctx.createRadialGradient(hx2, py(hy), 20, hx2, py(hy), r);
+    g.addColorStop(0, 'rgba(160,235,255,.55)'); g.addColorStop(1, 'rgba(160,235,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hx2, py(hy), r, 0, 7); ctx.fill(); ctx.restore(); }
+  jeton(IMG.heros, hx2, py(hy), 92 * grand, { ring: peurOn ? '#bff3ff' : '#ffd23f', glow: peurOn ? '#7fe3ff' : '#ffe066', tilt: moving ? F.h.dx * .12 : 0, flip: F.h.dx < 0, squash: pulse * (F.h.dx ? 1 : -1) * .5 });
   if (F.h.cle && t < T.barreaux) { ctx.save(); ctx.font = '34px "Noto Color Emoji"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.translate(hx2 + 38, py(hy) + 34); ctx.rotate(.4); ctx.fillText('🔑', 0, 0); ctx.restore(); }
 
   // cœurs
@@ -229,6 +301,16 @@ window.render = function (t) {
   // flash super-pastille
   { const k = prog(t, tSuper, tSuper + .35); if (k > 0 && k < 1) { ctx.fillStyle = `rgba(255,170,230,${.45 * (1 - k)})`; ctx.fillRect(X0 - 8, Y0 - 8, MW + 16, MH + 16); } }
   ctx.restore();
+  {
+    const d = t >= tD && t < T.ouvre ? danger(t) : 99, v = clamp((2.8 - d) / 2);
+    if (v > 0) {
+      const bat = .65 + .35 * Math.pow(Math.abs(Math.sin(t * Math.PI * 2.2)), 6);
+      const g = ctx.createRadialGradient(540, 960, 420, 540, 960, 1150);
+      g.addColorStop(0, 'rgba(255,0,60,0)'); g.addColorStop(1, `rgba(255,20,70,${.55 * v * bat})`);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1920);
+    }
+    for (const e of EFFETS) if (e.type === 'arret') { const k = prog(tv, e.v0, e.v0 + .3); if (k > 0 && k < 1) { ctx.fillStyle = `rgba(255,255,255,${.5 * (1 - k)})`; ctx.fillRect(0, 0, 1080, 1920); } }
+  }
   // bord du cadre
   ctx.save(); ctx.strokeStyle = 'rgba(255,140,210,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(X0 - 8, Y0 - 8, MW + 16, MH + 16, 34); ctx.stroke(); ctx.restore();
   // score (façon borne d'arcade)

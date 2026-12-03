@@ -41,20 +41,22 @@ niveaux:
       - "###############"
     # Trajet du héros : cases [ligne, colonne] (0 = en haut à gauche), « cle », « prison ».
     # Le plus court chemin relie les étapes ; les super-pastilles sont évitées sauf si on les vise.
+    depart: 0.9               # le héros démarre à 0,9 s (accroche TikTok : action tout de suite)
     trajet:
       - [8, 10]
-      - [4, 13]
-      - [4, 1]
-      - [14, 5]
+      - [4, 10]
+      - [8, 13]
+      - [14, 9]
+      - [20, 5]
       - cle
       - [18, 1]
       - [4, 1]
       - prison
     poursuite:
-      vitesse_heros: 5.5       # cases par seconde
-      anticipation: 6         # l'embusquée vise N cases devant le héros
-      duree_peur: 6
-      graine: 752129          # réglages trouvés par build.py 1 --regler
+      vitesse_heros: 6         # cases par seconde
+      anticipation: 5          # l'embusquée vise N cases devant le héros
+      duree_peur: 3
+      graine: 280924           # réglages trouvés par build.py 1 --regler (danger toutes les ~3 s)
       poursuivantes:
-        - {sortie: 2.45, vitesse: 0.88, aleat: 0.41}
-        - {sortie: 1.2, vitesse: 0.92, embusque: true, aleat: 0.31}
+        - {sortie: 0.77, vitesse: 0.94, aleat: 0.15}
+        - {sortie: 1.43, vitesse: 0.88, embusque: true, aleat: 0.01}
