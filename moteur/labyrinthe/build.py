@@ -117,7 +117,7 @@ def bande_son(info, sortie_wav, avec_musique=False, voix=None):
     E.append((T['coeur'], sfx.sparkle(0.35)))
     tmp = Path(str(sortie_wav) + '.bruitages.wav')
     sfx.mix(E, duree, str(tmp))
-    entrees, pistes, tm = ['-i', str(tmp)], ['[0:a]'], None
+    entrees, pistes, tm = ['-i', str(tmp)], ['[0:a]anull'], None
     if avec_musique:
         tcle = next((e['t'] for e in ev if e['type'] == 'cle'), None)
         m = musique(duree, 0, duree, tsuper, info.get('duree_peur', 6), tcle=tcle)
