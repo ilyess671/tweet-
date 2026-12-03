@@ -12,11 +12,11 @@ canvas{display:block}
 const C = window.CONFIG, N = C.niveau;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const S = Labyrinthe.simulate(N);
-const CELL = 70, MW = S.W * CELL, MH = S.H * CELL, X0 = (1080 - MW) / 2, Y0 = 380;
+const CELL = 70, MW = S.W * CELL, MH = S.H * CELL, X0 = (1080 - MW) / 2, Y0 = (1920 - MH) / 2;
 const FPS = 30;
 const tD = S.tDepart, tO = S.tOuvre;
-const T = { ouvre: tO, zoom: tO + 0.15, barreaux: tO + 0.7, sortie: tO + 1.25, coeur: tO + 1.6, fin: tO + 3.6, clic: tO + 5.0 };
-T.duree = T.clic + 1.6;
+const T = { ouvre: tO, zoom: tO + 0.15, barreaux: tO + 0.7, sortie: tO + 1.25, coeur: tO + 1.6 };
+T.duree = T.coeur + 2.6;
 window.TIMELINE = T; window.SIM = { events: S.events, tDepart: tD, tOuvre: tO };
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -30,7 +30,7 @@ const IMG = {};
 function load(name, src) { return new Promise(r => { const i = new Image(); i.onload = () => { IMG[name] = i; r(); }; i.src = src; }); }
 window.PRET = Promise.all([
   load('heros', C.images.heros), load('poursuivante', C.images.poursuivante),
-  load('prisonniere', C.images.prisonniere), load('logo', C.logo),
+  load('prisonniere', C.images.prisonniere),
   document.fonts.load('900 80px "Inter Tight"'), document.fonts.load('20px "Press Start 2P"'),
 ]).then(() => { murs = dessineMurs(); });
 
@@ -88,19 +88,6 @@ function texte(str, x, y, { size = 60, color = '#fff', stroke = '#ff2d95', sw = 
   ctx.restore();
 }
 
-function bulle(str, x, y, alpha, size = 40) {
-  if (alpha <= 0) return;
-  ctx.save(); ctx.globalAlpha = alpha; ctx.font = `800 ${size}px "Inter Tight"`;
-  const w = ctx.measureText(str).width + 44, h = size + 30;
-  ctx.translate(x, y); ctx.scale(.6 + .4 * back(alpha), .6 + .4 * back(alpha));
-  ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 20;
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-w / 2, -h - 18, w, h, h / 2); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(-14, -20); ctx.lineTo(14, -20); ctx.lineTo(0, 0); ctx.fill();
-  ctx.shadowBlur = 0; ctx.fillStyle = '#1b0f35'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(str, 0, -h / 2 - 18 + 2);
-  ctx.restore();
-}
-
 function etoiles(t) {   // fond qui bouge doucement
   const g = ctx.createLinearGradient(0, 0, 0, 1920);
   g.addColorStop(0, '#1a0b3a'); g.addColorStop(.5, '#0f0826'); g.addColorStop(1, '#250b33');
@@ -119,7 +106,7 @@ function camera(t) {
   const zp = { s: 2.3, x: px(prisonC[1]), y: py(prisonC[0]) + 40 };
   const zf = { s: 1.75, x: px(prisonC[1]), y: py(prisonC[0] + 1.6) };
   const mix = (a, b, k) => ({ s: a.s + (b.s - a.s) * k, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
-  if (t < tD) return mix(zp, full, eio(prog(t, 1.25, 2.15)));
+  if (t < tD) return mix(zp, full, eio(prog(t, tD - 1.35, tD - 0.45)));
   if (t < T.zoom) return full;
   return mix(full, zf, eio(prog(t, T.zoom, T.zoom + .8)));
 }
@@ -215,11 +202,6 @@ window.render = function (t) {
       ring: peur ? (flash ? '#ffffff' : '#4d7cff') : ringsG[j % 2], glow: peur ? '#4d7cff' : ringsG[j % 2],
       tint: peur ? (flash ? 'rgba(255,255,255,.55)' : 'rgba(40,90,255,.55)') : null, tilt: wob, flip: g.dx < 0, alpha: 1 - fin * .55,
     });
-    if (peur && !flash) texte('😵', x + 34, y - 36, { size: 34, sw: 0, font: 'SIZEpx "Noto Color Emoji"', shadow: false });
-    if (!peur && g.mode === 'chasse' && t < T.ouvre) {   // petit « ! » quand elle est tout près
-      const d = Math.hypot(g.x - F.h.x, g.y - F.h.y);
-      if (d < 2.2) texte('😈', x + 34, y - 38, { size: 34, sw: 0, font: 'SIZEpx "Noto Color Emoji"', shadow: false, alpha: clamp((2.2 - d) * 1.5) });
-    }
   });
 
   // héros
@@ -229,19 +211,6 @@ window.render = function (t) {
   jeton(IMG.heros, hx2, py(hy), 92, { ring: '#ffd23f', glow: '#ffe066', tilt: moving ? F.h.dx * .12 : 0, flip: F.h.dx < 0, squash: pulse * (F.h.dx ? 1 : -1) * .5 });
   if (F.h.cle && t < T.barreaux) { ctx.save(); ctx.font = '34px "Noto Color Emoji"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.translate(hx2 + 38, py(hy) + 34); ctx.rotate(.4); ctx.fillText('🔑', 0, 0); ctx.restore(); }
 
-  // « +200 »
-  for (const e of ev('mange')) {
-    const k = prog(t, e.t, e.t + 1.1); if (k <= 0 || k >= 1) continue;
-    texte(`+${e.pts}`, px(e.x), py(e.y) - 30 - 60 * eo(k), { size: 30, font: 'SIZEpx "Press Start 2P"', color: '#7fe3ff', stroke: '#1b2a6b', sw: 10, alpha: 1 - prog(k, .7, 1), scale: back(clamp(k * 4)) });
-  }
-  // frôlements : 😱 au-dessus du héros
-  for (const e of ev('frole')) {
-    const k = prog(t, e.t, e.t + .8); if (k <= 0 || k >= 1) continue;
-    texte('😱', px(hx) - 40, py(hy) - 52, { size: 46, sw: 0, font: 'SIZEpx "Noto Color Emoji"', shadow: false, scale: back(clamp(k * 5)), alpha: 1 - prog(k, .7, 1) });
-  }
-  // clé ramassée
-  { const k = prog(t, tCle, tCle + 1.1); if (k > 0 && k < 1) texte('CLÉ !', px(hx), py(hy) - 70 - 30 * eo(k), { size: 30, font: 'SIZEpx "Press Start 2P"', color: '#ffe066', stroke: '#5a2a00', sw: 10, scale: back(clamp(k * 4)), alpha: 1 - prog(k, .75, 1) }); }
-  const bulleXY = [PX + PW / 2, PY - 2];
   // cœurs
   if (t > T.coeur) {
     const k = t - T.coeur;
@@ -255,61 +224,8 @@ window.render = function (t) {
   // flash super-pastille
   { const k = prog(t, tSuper, tSuper + .35); if (k > 0 && k < 1) { ctx.fillStyle = `rgba(255,170,230,${.45 * (1 - k)})`; ctx.fillRect(X0 - 8, Y0 - 8, MW + 16, MH + 16); } }
   ctx.restore();
-  // bulle « Au secours »
-  const bx = 540 + (bulleXY[0] - cam.x) * cam.s + sx, by = Y0 + MH / 2 + (bulleXY[1] - cam.y) * cam.s + sy;
-  let ba = 0;
-  if (t < 1.9) ba = prog(t, .25, .55) * (1 - prog(t, 1.6, 1.9));
-  else if (t < T.ouvre) { const per = 4.5, k = ((t - tD - 1.5) % per + per) % per; ba = t > tD + 1.5 ? prog(k, 0, .25) * (1 - prog(k, 1.6, 1.9)) : 0; }
-  bulle(t > tD && t < T.ouvre && Math.floor((t - tD - 1.5) / 4.5) % 2 ? 'Vite !! 😭' : 'Au secours ! 😭', bx, by - 8, ba, 34);
   // bord du cadre
   ctx.save(); ctx.strokeStyle = 'rgba(255,140,210,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(X0 - 8, Y0 - 8, MW + 16, MH + 16, 34); ctx.stroke(); ctx.restore();
 
-  // ---------- en-tête ----------
-  const ti = eo(prog(t, 0, .4));
-  texte(N.titre || 'Va-t-il la sauver ? 😳', 540, 190, { size: 82, sw: 16, scale: .8 + .2 * back(ti), alpha: ti });
-  // score + clé + objectif
-  const sc = String(F.score).padStart(5, '0');
-  texte('SCORE', 70, 312, { size: 22, font: 'SIZEpx "Press Start 2P"', color: '#ff9fd6', sw: 0, align: 'left', shadow: false });
-  texte(sc, 200, 312, { size: 30, font: 'SIZEpx "Press Start 2P"', color: '#fff', sw: 0, align: 'left', shadow: false });
-  ctx.save(); ctx.font = '46px "Noto Color Emoji"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.globalAlpha = t >= tCle ? 1 : .28; ctx.translate(990, 312);
-  const kc = prog(t, tCle, tCle + .4); ctx.scale(1 + .5 * Math.sin(kc * Math.PI), 1 + .5 * Math.sin(kc * Math.PI));
-  ctx.fillText('🔑', 0, 0); ctx.restore();
-  for (let i = 0; i < 3; i++) jeton(IMG.heros, 890 - 58 * i, 312, 44, { ring: '#ffd23f', glow: 'transparent' });
-
-  // ---------- consigne en bas ----------
-  let msg = '', mt = 0;
-  if (t >= tD - .2 && t < tCle) { msg = 'Objectif : la clé 🔑'; mt = tD - .2; }
-  else if (t >= tCle && t < tSuper) { msg = 'Fonce la libérer ! 🏃‍♂️'; mt = tCle; }
-  else if (t >= tSuper && t < T.ouvre) { msg = 'Super-pastille : mange-les ! 😈'; mt = tSuper; }
-  if (msg) texte(msg, 540, Y0 + MH + 80, { size: 46, sw: 12, stroke: '#3a1670', alpha: eo(prog(t, mt, mt + .25)), scale: .85 + .15 * back(prog(t, mt, mt + .3)) });
-
-  // « C'est parti ! »
-  { const k = prog(t, tD - .7, tD + .5); if (k > 0 && k < 1) texte("C'est parti !", 540, Y0 + MH / 2, { size: 110, sw: 20, scale: back(clamp(k * 3)), alpha: 1 - prog(k, .75, 1) }); }
-  // « Sauvée ! »
-  { const k = prog(t, T.coeur - .1, T.coeur + .4); if (k > 0) texte('SAUVÉE ! ❤️', 540, Y0 + 230, { size: 120, sw: 22, stroke: '#ff2d55', scale: back(k), alpha: 1 - prog(t, T.fin, T.fin + .3) }); }
-
-  // ---------- fin : logo + s'abonner ----------
-  const f = prog(t, T.fin, T.fin + .5);
-  if (f > 0) {
-    ctx.fillStyle = `rgba(12,5,28,${.78 * f})`; ctx.fillRect(0, 0, 1080, 1920);
-    const lk = back(prog(t, T.fin + .1, T.fin + .6));
-    ctx.save(); ctx.translate(540, 760); ctx.scale(lk, lk);
-    ctx.shadowColor = '#ff4fa8'; ctx.shadowBlur = 60; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 138, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
-    ctx.beginPath(); ctx.arc(0, 0, 130, 0, 7); ctx.clip(); ctx.drawImage(IMG.logo, -130, -130, 260, 260); ctx.restore();
-    texte('Elle est libre…', 540, 1000, { size: 76, sw: 14, alpha: prog(t, T.fin + .3, T.fin + .6) });
-    texte('pour l\'instant 😏', 540, 1090, { size: 76, sw: 14, alpha: prog(t, T.fin + .5, T.fin + .8) });
-    const bk = back(prog(t, T.fin + .8, T.fin + 1.2)), clic = prog(t, T.clic, T.clic + .12), done = t > T.clic + .1;
-    ctx.save(); ctx.translate(540, 1300); ctx.scale(bk * (1 - .08 * Math.sin(clic * Math.PI)), bk * (1 - .08 * Math.sin(clic * Math.PI)));
-    ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 30; ctx.fillStyle = done ? '#2b2b33' : '#ff2d55';
-    ctx.beginPath(); ctx.roundRect(-270, -70, 540, 140, 70); ctx.fill(); ctx.shadowBlur = 0;
-    ctx.font = '800 58px "Inter Tight"'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(done ? 'Abonné ✓' : '＋ S\'abonner', 0, 4); ctx.restore();
-    texte('Niveau 2 bientôt…', 540, 1470, { size: 44, sw: 0, color: '#ff9fd6', alpha: prog(t, T.fin + 1.2, T.fin + 1.5) });
-    // main qui clique
-    const hk = prog(t, T.clic - .7, T.clic);
-    if (hk > 0) { ctx.save(); ctx.font = '96px "Noto Color Emoji"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.translate(700 - 120 * eo(hk) * 0 + 160 * (1 - eo(hk)), 1380 + 140 * (1 - eo(hk)) - 10 * Math.sin(clic * Math.PI)); ctx.fillText('👆', 0, 0); ctx.restore(); }
-  }
 };
 </script></body></html>

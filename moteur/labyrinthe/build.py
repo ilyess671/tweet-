@@ -5,7 +5,9 @@ Usage :
   python3 moteur/labyrinthe/build.py NN            → sorties/labyrinthe-NN.mp4
   python3 moteur/labyrinthe/build.py NN --apercu   → sorties/apercus/labyrinthe-NN.png (8 images clés)
   python3 moteur/labyrinthe/build.py NN --regler   → cherche une poursuite spectaculaire (à recopier dans le bloc)
-  --sans-musique : seulement les bruitages.  --force : refait la vidéo même si elle existe.
+  --sans-musique : seulement les bruitages.
+Voix (facultative) : `voix: voix-labyrinthe-NN.mp3` dans le bloc (fichier dans entrees/), jouée au début ;
+le héros part quand elle a fini, la musique est baissée dessous.  --force : refait la vidéo même si elle existe.
 Niveaux : labyrinthes.yaml. Tous les sons sont synthétisés (libres de droits).
 """
 import json, subprocess, sys
@@ -73,11 +75,10 @@ def musique(duree, t0, t1, tpeur, dpeur, bpm=138):
     return out * fade
 
 
-def bande_son(info, sortie_wav, avec_musique=True):
+def bande_son(info, sortie_wav, avec_musique=True, voix=None):
     T, ev = info['T'], info['events']
     tD = info['tDepart']; duree = T['duree']
     E = []; k = 0
-    E.append((0.25, sfx.bubble(0.4)))                                   # bulle « Au secours »
     for j, f in enumerate([523.25, 659.25, 783.99]):                    # compte à rebours
         E.append((tD - 0.9 + j * 0.2, pluck(f, 0.12, 0.35)))
     E.append((tD - 0.3, sfx.chime([1046.5, 1318.5, 1568], step=0.05, vol=0.3, decay=0.25)))
@@ -101,22 +102,31 @@ def bande_son(info, sortie_wav, avec_musique=True):
     E.append((T['barreaux'], sfx.riser(0.45, 0.35))); E.append((T['barreaux'] + 0.1, sfx.whoosh(0.5, 0.5)))
     E.append((T['coeur'] - 0.1, sfx.chime([523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5], step=0.09, vol=0.5, decay=0.5)))
     E.append((T['coeur'], sfx.sparkle(0.35)))
-    E.append((T['fin'], sfx.whoosh(0.5, 0.4))); E.append((T['fin'] + 0.15, sfx.pop(vol=0.5)))
-    E.append((T['fin'] + 0.85, sfx.bubble(0.45)))
-    E.append((T['clic'], sfx.click(0.9))); E.append((T['clic'] + 0.05, sfx.chime([1318.5, 1760], step=0.06, vol=0.3)))
     tmp = Path(str(sortie_wav) + '.bruitages.wav')
     sfx.mix(E, duree, str(tmp))
     if not avec_musique:
         tmp.rename(sortie_wav); return
-    m = musique(duree, tD - 0.2, T['ouvre'], tsuper, info.get('duree_peur', 6))
+    m = musique(duree, 0, duree, tsuper, info.get('duree_peur', 6))
     m = m / (np.abs(m).max() + 1e-9) * 0.9
+    tt = np.arange(len(m)) / SR
+    m *= np.clip((duree - tt) / 1.2, 0, 1)                              # fondu de fin
+    if voix:                                                            # musique baissée sous la voix
+        v0, v1 = voix['debut'], voix['debut'] + voix['duree']
+        bas = np.clip(np.minimum(tt - (v0 - 0.15), (v1 + 0.3) - tt) / 0.2, 0, 1)
+        m *= 1 - 0.6 * bas
     tm = Path(str(sortie_wav) + '.musique.wav')
     st = np.stack([m, m], 1)
     import wave
     with wave.open(str(tm), 'wb') as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((st * 32767).astype('<i2').tobytes())
-    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(tmp), '-i', str(tm), '-filter_complex',
-                    '[1:a]volume=-13dB[m];[0:a][m]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11',
+    entrees, filtre = ['-i', str(tmp), '-i', str(tm)], '[1:a]volume=-11dB[m];[0:a][m]'
+    n = 2
+    if voix:
+        ms = int(voix['debut'] * 1000)
+        entrees += ['-i', str(voix['fichier'])]
+        filtre = f'[2:a]aresample={SR},adelay={ms}|{ms},volume={voix.get("volume_db", 2)}dB[v];' + filtre + '[v]'; n = 3
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', *entrees, '-filter_complex',
+                    filtre + f'amix=inputs={n}:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11',
                     '-ar', str(SR), str(sortie_wav)], check=True)
     tmp.unlink(); tm.unlink()
 
@@ -134,6 +144,15 @@ def main():
     if '--regler' in sys.argv:
         (work / 'niveau.json').write_text(json.dumps(niv))
         subprocess.run(['node', str(ICI / 'regler.js'), str(work / 'niveau.json'), '4000'], check=True); return
+    voix = None
+    if niv.get('voix'):
+        f = ROOT / 'entrees' / niv['voix']
+        if not f.exists():
+            sys.exit(f'voix introuvable : {f}')
+        d = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(f)],
+                                 capture_output=True, text=True, check=True).stdout)
+        voix = {'fichier': f, 'debut': niv.get('voix_debut', 0.15), 'duree': d, 'volume_db': niv.get('volume_voix_db', 2)}
+        niv.setdefault('depart', max(2.6, voix['debut'] + d + 0.3))     # le héros part quand la voix a fini
     A = ROOT / 'assets'
     conf = {'niveau': niv, 'logo': (A / 'logo.png').as_uri(),
             'images': {k: (A / 'labyrinthe' / f'{niv.get(k, k)}.png').as_uri() for k in ('heros', 'poursuivante', 'prisonniere')}}
@@ -144,7 +163,7 @@ def main():
         info = json.loads((work / 'jeu.json').read_text()); T = info['T']
         ev = {e['type']: e['t'] for e in reversed(info['events'])}
         times = [0.5, info['tDepart'] - 0.3, (info['tDepart'] + ev.get('cle', 8)) / 2, ev.get('cle', 8) + 0.3,
-                 ev.get('mange', ev.get('super', 10)) + 0.1, T['ouvre'] + 0.9, T['coeur'] + 0.6, T['clic'] + 0.3]
+                 ev.get('mange', ev.get('super', 10)) + 0.1, T['ouvre'] + 0.9, T['coeur'] + 0.6, T['duree'] - 0.1]
         subprocess.run(['node', str(ICI / 'rendu.js'), str(work), '--apercu', ','.join(f'{x:.2f}' for x in times)], check=True)
         from PIL import Image
         ims = [Image.open(work / f'apercu_{i:04d}.png').resize((540, 960)) for i in range(len(times))]
@@ -159,7 +178,7 @@ def main():
     info = json.loads((work / 'jeu.json').read_text())
     info['duree_peur'] = (niv.get('poursuite') or {}).get('duree_peur', 6)
     print('sons…')
-    bande_son(info, work / 'son.wav', avec_musique='--sans-musique' not in sys.argv)
+    bande_son(info, work / 'son.wav', avec_musique='--sans-musique' not in sys.argv, voix=voix)
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(work / 'video_muette.mp4'), '-i', str(work / 'son.wav'),
                     '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', str(out)], check=True)
     print('→', out)

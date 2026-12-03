@@ -1,5 +1,5 @@
 # ============================================================================
-#  LABYRINTHE — « Va-t-il la sauver ? » (jeu de poursuite en 2D avec les têtes)
+#  LABYRINTHE — « Aide Jason à retrouver Mandy » (jeu de poursuite en 2D avec les têtes)
 #  Rendu : python3 moteur/labyrinthe/build.py NN   →  sorties/labyrinthe-NN.mp4
 #  Têtes : assets/labyrinthe/heros.png, poursuivante.png, prisonniere.png
 # ============================================================================
@@ -13,7 +13,7 @@
 niveaux:
 
   - numero: 1
-    titre: "Va-t-il la sauver ? 😳"
+    # voix: voix-labyrinthe-01.mp3   # (entrees/) « Aide Jason à retrouver Mandy ! », jouée au début
     labyrinthe:
       - "###############"
       - "#o...#CCC#...o#"

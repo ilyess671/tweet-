@@ -139,11 +139,13 @@ il change d'avis, rendu ~8 min), `sombre` (taches de couleur sur fond noir), `nu
 palmiers — refusé). Ne pas changer de thème sans demande.
 
 ## Format « Labyrinthe » (jeu de poursuite 2D avec les têtes)
-Autre style de vidéo, sans gameplay ni voix : un jeu de labyrinthe néon (genre « mange les pastilles »,
-labyrinthe et graphismes originaux). Le héros (tête de l'homme, anneau doré) part chercher la clé 🔑,
+Autre style de vidéo, sans gameplay : un jeu de labyrinthe néon (genre « mange les pastilles »,
+labyrinthe et graphismes originaux). Jason (tête de l'homme, anneau doré) part chercher la clé 🔑,
 deux poursuivantes (tête de la brune ×2, anneaux rouge/orange) le chassent, la super-pastille les rend
-bleues et il peut les manger, puis il ouvre la prison où la blonde est derrière les barreaux → « SAUVÉE ! ❤️ »,
-fin GILY + S'abonner. Titre « Va-t-il la sauver ? 😳 », consigne en bas. ~22 s.
+bleues et il peut les manger, puis il ouvre la prison où Mandy (la blonde) est derrière les barreaux → cœurs. ~19 s.
+**Aucun texte à l'écran** (demande de l'utilisateur) : uniquement le jeu, centré. Musique chiptune
+du début à la fin + une voix au début, générée par l'utilisateur : « Aide Jason à retrouver Mandy ! »
+(`voix:` dans le bloc ; le héros part quand elle a fini, la musique est baissée dessous).
 - Niveaux : `labyrinthes.yaml` (labyrinthe en texte, trajet du héros par étapes, réglages de poursuite).
 - `python3 moteur/labyrinthe/build.py NN --apercu` → `sorties/apercus/labyrinthe-NN.png` ;
   `build.py NN` → `sorties/labyrinthe-NN.mp4` (≈ 1 min) ; `--sans-musique` ; `--force`.
