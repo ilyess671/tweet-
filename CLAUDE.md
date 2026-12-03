@@ -138,5 +138,22 @@ l'utilisateur**), `flou` (gameplay flouté et assombri, cartes en verre sombre �
 il change d'avis, rendu ~8 min), `sombre` (taches de couleur sur fond noir), `nuit` (Vice City : skyline,
 palmiers — refusé). Ne pas changer de thème sans demande.
 
+## Format « Labyrinthe » (jeu de poursuite 2D avec les têtes)
+Autre style de vidéo, sans gameplay ni voix : un jeu de labyrinthe néon (genre « mange les pastilles »,
+labyrinthe et graphismes originaux). Le héros (tête de l'homme, anneau doré) part chercher la clé 🔑,
+deux poursuivantes (tête de la brune ×2, anneaux rouge/orange) le chassent, la super-pastille les rend
+bleues et il peut les manger, puis il ouvre la prison où la blonde est derrière les barreaux → « SAUVÉE ! ❤️ »,
+fin GILY + S'abonner. Titre « Va-t-il la sauver ? 😳 », consigne en bas. ~22 s.
+- Niveaux : `labyrinthes.yaml` (labyrinthe en texte, trajet du héros par étapes, réglages de poursuite).
+- `python3 moteur/labyrinthe/build.py NN --apercu` → `sorties/apercus/labyrinthe-NN.png` ;
+  `build.py NN` → `sorties/labyrinthe-NN.mp4` (≈ 3 min) ; `--sans-musique` ; `--force`.
+- Les poursuivantes jouent toutes seules (plus court chemin) : après un changement de labyrinthe ou de
+  trajet, `build.py NN --regler` cherche des réglages où il est frôlé sans être attrapé et mange une
+  poursuivante ; recopier le bloc `poursuite` affiché.
+- Têtes : `assets/labyrinthe/heros.png`, `poursuivante.png`, `prisonniere.png` (détourées depuis les
+  `*-source.jpg` envoyées par l'utilisateur). Une autre tête : `heros: autre-nom` dans le bloc.
+- Moteur : `moteur/labyrinthe/sim.js` (simulation), `jeu.html` (dessin), `rendu.js`, `build.py`
+  (sons et petite musique chiptune synthétisés, libres de droits).
+
 ## Plus tard
 Publication automatique YouTube (puis TikTok).

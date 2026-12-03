@@ -1,0 +1,315 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0d0720}
+canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="sim.js"></script>
+<script>
+// Rendu image par image du jeu de labyrinthe. window.CONFIG = { niveau, images:{heros,poursuivante,prisonniere}, logo }
+const C = window.CONFIG, N = C.niveau;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const S = Labyrinthe.simulate(N);
+const CELL = 70, MW = S.W * CELL, MH = S.H * CELL, X0 = (1080 - MW) / 2, Y0 = 380;
+const FPS = 30;
+const tD = S.tDepart, tO = S.tOuvre;
+const T = { ouvre: tO, zoom: tO + 0.15, barreaux: tO + 0.7, sortie: tO + 1.25, coeur: tO + 1.6, fin: tO + 3.6, clic: tO + 5.0 };
+T.duree = T.clic + 1.6;
+window.TIMELINE = T; window.SIM = { events: S.events, tDepart: tD, tOuvre: tO };
+
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const eo = k => 1 - Math.pow(1 - k, 3);                     // ease-out
+const eio = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const back = k => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
+const px = c => X0 + (c + .5) * CELL, py = r => Y0 + (r + .5) * CELL;
+
+const IMG = {};
+function load(name, src) { return new Promise(r => { const i = new Image(); i.onload = () => { IMG[name] = i; r(); }; i.src = src; }); }
+window.PRET = Promise.all([
+  load('heros', C.images.heros), load('poursuivante', C.images.poursuivante),
+  load('prisonniere', C.images.prisonniere), load('logo', C.logo),
+  document.fonts.load('900 80px "Inter Tight"'), document.fonts.load('20px "Press Start 2P"'),
+]).then(() => { murs = dessineMurs(); });
+
+// ---------- murs (dessinés une fois) ----------
+let murs;
+function dessineMurs() {
+  const o = document.createElement('canvas'); o.width = MW + 40; o.height = MH + 40;
+  const g = o.getContext('2d'); g.translate(20, 20);
+  const W = (r, c) => r >= 0 && r < S.H && c >= 0 && c < S.W && S.grille[r][c] === '#';
+  const forme = (m, rad) => {
+    g.beginPath();
+    for (let r = 0; r < S.H; r++) for (let c = 0; c < S.W; c++) {
+      if (!W(r, c)) continue;
+      const x = c * CELL, y = r * CELL;
+      g.roundRect(x + m, y + m, CELL - 2 * m, CELL - 2 * m, rad);
+      if (W(r, c + 1)) g.rect(x + CELL / 2, y + m, CELL, CELL - 2 * m);
+      if (W(r + 1, c)) g.rect(x + m, y + CELL / 2, CELL - 2 * m, CELL);
+      if (W(r, c + 1) && W(r + 1, c) && W(r + 1, c + 1)) g.rect(x + CELL / 2, y + CELL / 2, CELL, CELL);
+    }
+  };
+  g.save(); g.shadowColor = '#ff3fa4'; g.shadowBlur = 26; g.fillStyle = '#ff5fb4'; forme(9, 18); g.fill('nonzero'); g.restore();
+  g.fillStyle = '#ff8fcf'; forme(9, 18); g.fill();
+  g.fillStyle = '#2a1350'; forme(14, 13); g.fill();
+  const gr = g.createLinearGradient(0, 0, 0, MH); gr.addColorStop(0, 'rgba(255,120,220,.18)'); gr.addColorStop(1, 'rgba(120,80,255,.18)');
+  g.fillStyle = gr; forme(14, 13); g.fill();
+  // maison des poursuivantes
+  const mh = S.maison, r0 = mh[0][0], c0 = Math.min(...mh.map(m => m[1])), c1 = Math.max(...mh.map(m => m[1]));
+  g.fillStyle = 'rgba(255,60,90,.10)'; g.fillRect(c0 * CELL, r0 * CELL + 6, (c1 - c0 + 1) * CELL, CELL - 12);
+  const pm = S.grille.findIndex(l => l.includes('-')), pc = S.grille[pm].indexOf('-');
+  g.fillStyle = '#ff9fd6'; g.fillRect(pc * CELL + 6, pm * CELL + CELL / 2 - 4, CELL - 12, 8);
+  return o;
+}
+
+// ---------- jetons (têtes) ----------
+function jeton(img, x, y, d, { ring = '#ffd23f', glow = ring, tilt = 0, flip = false, tint = null, alpha = 1, squash = 0 } = {}) {
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x, y); ctx.rotate(tilt);
+  ctx.scale((flip ? -1 : 1) * (1 + squash), 1 - squash);
+  ctx.shadowColor = glow; ctx.shadowBlur = 22;
+  ctx.beginPath(); ctx.arc(0, 0, d / 2, 0, 7); ctx.fillStyle = ring; ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.beginPath(); ctx.arc(0, 0, d / 2 - 5, 0, 7); ctx.fillStyle = tint ? '#16224d' : '#1a0c2e'; ctx.fill();
+  ctx.save(); ctx.clip();
+  const s = d * 1.02; ctx.drawImage(img, -s / 2, -s / 2 + d * 0.06, s, s);
+  if (tint) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = tint; ctx.fillRect(-d, -d, 2 * d, 2 * d); }
+  ctx.restore(); ctx.restore();
+}
+
+function texte(str, x, y, { size = 60, color = '#fff', stroke = '#ff2d95', sw = 12, font = '900 SIZEpx "Inter Tight"', align = 'center', alpha = 1, scale = 1, shadow = true } = {}) {
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x, y); ctx.scale(scale, scale);
+  ctx.font = font.replace('SIZE', size); ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  if (shadow) { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowOffsetY = 8; ctx.shadowBlur = 0; }
+  if (sw) { ctx.lineWidth = sw; ctx.strokeStyle = stroke; ctx.strokeText(str, 0, 0); }
+  ctx.shadowColor = 'transparent'; ctx.fillStyle = color; ctx.fillText(str, 0, 0);
+  ctx.restore();
+}
+
+function bulle(str, x, y, alpha, size = 40) {
+  if (alpha <= 0) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.font = `800 ${size}px "Inter Tight"`;
+  const w = ctx.measureText(str).width + 44, h = size + 30;
+  ctx.translate(x, y); ctx.scale(.6 + .4 * back(alpha), .6 + .4 * back(alpha));
+  ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 20;
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-w / 2, -h - 18, w, h, h / 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-14, -20); ctx.lineTo(14, -20); ctx.lineTo(0, 0); ctx.fill();
+  ctx.shadowBlur = 0; ctx.fillStyle = '#1b0f35'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(str, 0, -h / 2 - 18 + 2);
+  ctx.restore();
+}
+
+function etoiles(t) {   // fond qui bouge doucement
+  const g = ctx.createLinearGradient(0, 0, 0, 1920);
+  g.addColorStop(0, '#1a0b3a'); g.addColorStop(.5, '#0f0826'); g.addColorStop(1, '#250b33');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1920);
+  for (const [cx, cy, r, col] of [[180, 300, 520, 'rgba(255,60,170,.20)'], [900, 1500, 600, 'rgba(110,80,255,.22)'], [950, 250, 380, 'rgba(60,200,255,.12)']]) {
+    const x = cx + 60 * Math.sin(t * .3 + cx), y = cy + 50 * Math.cos(t * .25 + cy);
+    const rg = ctx.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, 1080, 1920);
+  }
+}
+
+// ---------- caméra ----------
+const prisonC = S.prison.reduce((a, [r, c]) => [a[0] + r / S.prison.length, a[1] + c / S.prison.length], [0, 0]);
+function camera(t) {
+  const full = { s: 1, x: X0 + MW / 2, y: Y0 + MH / 2 };
+  const zp = { s: 2.3, x: px(prisonC[1]), y: py(prisonC[0]) + 40 };
+  const zf = { s: 1.75, x: px(prisonC[1]), y: py(prisonC[0] + 1.6) };
+  const mix = (a, b, k) => ({ s: a.s + (b.s - a.s) * k, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+  if (t < tD) return mix(zp, full, eio(prog(t, 1.25, 2.15)));
+  if (t < T.zoom) return full;
+  return mix(full, zf, eio(prog(t, T.zoom, T.zoom + .8)));
+}
+
+function etat(t) { return S.frames[clamp(Math.floor(t * FPS + 1e-6), 0, S.frames.length - 1)]; }
+const ev = (type) => S.events.filter(e => e.type === type);
+const tCle = (ev('cle')[0] || {}).t ?? 1e9, tSuper = (ev('super')[0] || {}).t ?? 1e9;
+
+window.render = function (t) {
+  const F = etat(t);
+  etoiles(t);
+  // secousse sur les frôlements
+  let sx = 0, sy = 0;
+  for (const e of ev('frole')) { const k = prog(t, e.t, e.t + .3); if (k > 0 && k < 1) { sx += Math.sin(t * 90) * 10 * (1 - k); sy += Math.cos(t * 77) * 7 * (1 - k); } }
+  const cam = camera(t);
+  ctx.save();
+  // cadre du labyrinthe
+  ctx.save(); ctx.beginPath(); ctx.roundRect(X0 - 8, Y0 - 8, MW + 16, MH + 16, 34); ctx.fillStyle = 'rgba(10,4,24,.72)'; ctx.fill(); ctx.clip();
+  ctx.translate(1080 / 2 + sx, Y0 + MH / 2 + sy); ctx.scale(cam.s, cam.s); ctx.translate(-cam.x, -cam.y);
+
+  // prison (fond rose)
+  const pr = S.prison, pr0 = Math.min(...pr.map(p => p[0])), pr1 = Math.max(...pr.map(p => p[0])), pc0 = Math.min(...pr.map(p => p[1])), pc1 = Math.max(...pr.map(p => p[1]));
+  const PX = X0 + pc0 * CELL, PY = Y0 + pr0 * CELL, PW = (pc1 - pc0 + 1) * CELL, PH = (pr1 - pr0 + 1) * CELL;
+  const pg = ctx.createRadialGradient(PX + PW / 2, PY + PH / 2, 10, PX + PW / 2, PY + PH / 2, PW * .7);
+  pg.addColorStop(0, 'rgba(255,214,120,.45)'); pg.addColorStop(1, 'rgba(255,100,180,.12)');
+  ctx.fillStyle = pg; ctx.fillRect(PX, PY, PW, PH + CELL);
+
+  ctx.drawImage(murs, X0 - 20, Y0 - 20);
+
+  // pastilles
+  for (const p of S.pastilles) {
+    if (p.mangee !== null && t >= p.mangee) continue;
+    const x = px(p.c), y = py(p.r);
+    if (p.gros) {
+      const k = .5 + .5 * Math.sin(t * 8);
+      ctx.save(); ctx.shadowColor = '#ff6fd0'; ctx.shadowBlur = 30; ctx.fillStyle = '#ffe3f6';
+      ctx.beginPath(); ctx.arc(x, y, 15 + 4 * k, 0, 7); ctx.fill(); ctx.restore();
+    } else {
+      ctx.save(); ctx.shadowColor = '#ffd84d'; ctx.shadowBlur = 12; ctx.fillStyle = '#ffe07a';
+      ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 7); ctx.fill(); ctx.restore();
+    }
+  }
+  // étincelles des pastilles mangées
+  for (const e of S.events) {
+    if (e.type !== 'pastille' && e.type !== 'super') continue;
+    const k = prog(t, e.t, e.t + .35); if (k <= 0 || k >= 1) continue;
+    ctx.fillStyle = e.type === 'super' ? `rgba(255,140,220,${1 - k})` : `rgba(255,224,122,${1 - k})`;
+    for (let i = 0; i < 5; i++) { const a = i * 1.2566 + e.r; const d = 10 + 40 * eo(k); ctx.beginPath(); ctx.arc(px(e.c) + Math.cos(a) * d, py(e.r) + Math.sin(a) * d, 4 * (1 - k) + 1, 0, 7); ctx.fill(); }
+  }
+  // clé
+  if (t < tCle) {
+    const [r, c] = S.cle, b = Math.sin(t * 5) * 6;
+    ctx.save(); ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 30 + 10 * Math.sin(t * 6);
+    ctx.font = '58px "Noto Color Emoji"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.translate(px(c), py(r) + b); ctx.rotate(Math.sin(t * 3) * .2); ctx.fillText('🔑', 0, 0); ctx.restore();
+  }
+
+  // prisonnière
+  const sortie = eio(prog(t, T.sortie, T.sortie + .6));
+  const [br, bc] = S.barreaux;
+  const blX = PX + PW / 2 + (sortie ? 0 : 0), blY0 = PY + PH / 2 + 4;
+  const hx = F.h.x, hy = F.h.y;
+  const blY = blY0 + (py(br + 1) - blY0) * sortie * 0.98, blXX = blX + (sortie ? -46 * sortie : 0);
+  const bob = Math.sin(t * 4) * 4 * (1 - sortie);
+  jeton(IMG.prisonniere, blXX, blY + bob, 150 - 54 * sortie, { ring: '#fff3b0', glow: '#ffd23f' });
+  // barreaux (montent à l'ouverture)
+  const up = eio(prog(t, T.barreaux, T.barreaux + .45));
+  const shake = t > T.zoom + .3 && t < T.barreaux ? Math.sin(t * 80) * 4 : 0;
+  ctx.save(); ctx.beginPath(); ctx.rect(PX - 4, PY - 4, PW + 8, PH + CELL + 8); ctx.clip();
+  ctx.translate(shake, -up * (PH + CELL + 20)); ctx.globalAlpha = 1 - up * .6;
+  const bars = 6;
+  for (let i = 0; i <= bars; i++) {
+    const x = PX + 6 + i * (PW - 12) / bars;
+    const gr = ctx.createLinearGradient(x - 6, 0, x + 6, 0); gr.addColorStop(0, '#8a6a20'); gr.addColorStop(.5, '#ffe9a0'); gr.addColorStop(1, '#8a6a20');
+    ctx.fillStyle = gr; ctx.fillRect(x - 4, PY, 8, PH + CELL);
+  }
+  ctx.fillStyle = '#d8b24a'; ctx.fillRect(PX, PY + PH - 6, PW, 10); ctx.fillRect(PX, PY + PH + CELL - 12, PW, 10); ctx.fillRect(PX, PY + 4, PW, 10);
+  // cadenas
+  ctx.font = '44px "Noto Color Emoji"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(up > 0 || t > T.zoom + .3 ? '🔓' : '🔒', px(bc), py(br) + 8);
+  ctx.restore();
+
+  // poursuivantes
+  const ringsG = ['#ff3b5c', '#ff8a2a'];
+  F.g.forEach((g, j) => {
+    const x = px(g.x), y = py(g.y);
+    if (g.mode === 'vole') { jeton(IMG.poursuivante, x, y, 46, { ring: '#9aa8ff', alpha: .55, tilt: t * 14 }); return; }
+    const peur = g.mode === 'peur', flash = peur && g.peur < 1.6 && Math.floor(t * 8) % 2 === 0;
+    const fin = prog(t, T.ouvre, T.ouvre + .5);
+    const wob = peur ? Math.sin(t * 30 + j) * .12 : Math.sin(t * 9 + j) * .06;
+    const inhouse = g.mode === 'maison' ? Math.sin(t * 6 + j * 2) * 8 : 0;
+    jeton(IMG.poursuivante, x, y + inhouse, 88, {
+      ring: peur ? (flash ? '#ffffff' : '#4d7cff') : ringsG[j % 2], glow: peur ? '#4d7cff' : ringsG[j % 2],
+      tint: peur ? (flash ? 'rgba(255,255,255,.55)' : 'rgba(40,90,255,.55)') : null, tilt: wob, flip: g.dx < 0, alpha: 1 - fin * .55,
+    });
+    if (peur && !flash) texte('😵', x + 34, y - 36, { size: 34, sw: 0, font: 'SIZEpx "Noto Color Emoji"', shadow: false });
+    if (!peur && g.mode === 'chasse' && t < T.ouvre) {   // petit « ! » quand elle est tout près
+      const d = Math.hypot(g.x - F.h.x, g.y - F.h.y);
+      if (d < 2.2) texte('😈', x + 34, y - 38, { size: 34, sw: 0, font: 'SIZEpx "Noto Color Emoji"', shadow: false, alpha: clamp((2.2 - d) * 1.5) });
+    }
+  });
+
+  // héros
+  const moving = F.h.bouge;
+  const pulse = moving ? Math.abs(Math.sin(t * 14)) * .08 : 0;
+  const hx2 = px(hx) + (sortie ? 46 * sortie : 0);
+  jeton(IMG.heros, hx2, py(hy), 92, { ring: '#ffd23f', glow: '#ffe066', tilt: moving ? F.h.dx * .12 : 0, flip: F.h.dx < 0, squash: pulse * (F.h.dx ? 1 : -1) * .5 });
+  if (F.h.cle && t < T.barreaux) { ctx.save(); ctx.font = '34px "Noto Color Emoji"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.translate(hx2 + 38, py(hy) + 34); ctx.rotate(.4); ctx.fillText('🔑', 0, 0); ctx.restore(); }
+
+  // « +200 »
+  for (const e of ev('mange')) {
+    const k = prog(t, e.t, e.t + 1.1); if (k <= 0 || k >= 1) continue;
+    texte(`+${e.pts}`, px(e.x), py(e.y) - 30 - 60 * eo(k), { size: 30, font: 'SIZEpx "Press Start 2P"', color: '#7fe3ff', stroke: '#1b2a6b', sw: 10, alpha: 1 - prog(k, .7, 1), scale: back(clamp(k * 4)) });
+  }
+  // frôlements : 😱 au-dessus du héros
+  for (const e of ev('frole')) {
+    const k = prog(t, e.t, e.t + .8); if (k <= 0 || k >= 1) continue;
+    texte('😱', px(hx) - 40, py(hy) - 52, { size: 46, sw: 0, font: 'SIZEpx "Noto Color Emoji"', shadow: false, scale: back(clamp(k * 5)), alpha: 1 - prog(k, .7, 1) });
+  }
+  // clé ramassée
+  { const k = prog(t, tCle, tCle + 1.1); if (k > 0 && k < 1) texte('CLÉ !', px(hx), py(hy) - 70 - 30 * eo(k), { size: 30, font: 'SIZEpx "Press Start 2P"', color: '#ffe066', stroke: '#5a2a00', sw: 10, scale: back(clamp(k * 4)), alpha: 1 - prog(k, .75, 1) }); }
+  const bulleXY = [PX + PW / 2, PY - 2];
+  // cœurs
+  if (t > T.coeur) {
+    const k = t - T.coeur;
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * 6.283 + i, sp = 90 + (i * 37) % 140, life = (k * 1.2 + i * .07) % 2.2;
+      const x = px(F.h.x) + Math.cos(a) * sp * life * .6, y = py(F.h.y) - 20 - life * 120 + Math.sin(a) * 30;
+      texte('❤️', x, y, { size: 30 + (i % 3) * 10, sw: 0, font: 'SIZEpx "Noto Color Emoji"', shadow: false, alpha: clamp(1 - life / 2.2) * prog(k, 0, .2) });
+    }
+  }
+  ctx.restore();
+  // flash super-pastille
+  { const k = prog(t, tSuper, tSuper + .35); if (k > 0 && k < 1) { ctx.fillStyle = `rgba(255,170,230,${.45 * (1 - k)})`; ctx.fillRect(X0 - 8, Y0 - 8, MW + 16, MH + 16); } }
+  ctx.restore();
+  // bulle « Au secours »
+  const bx = 540 + (bulleXY[0] - cam.x) * cam.s + sx, by = Y0 + MH / 2 + (bulleXY[1] - cam.y) * cam.s + sy;
+  let ba = 0;
+  if (t < 1.9) ba = prog(t, .25, .55) * (1 - prog(t, 1.6, 1.9));
+  else if (t < T.ouvre) { const per = 4.5, k = ((t - tD - 1.5) % per + per) % per; ba = t > tD + 1.5 ? prog(k, 0, .25) * (1 - prog(k, 1.6, 1.9)) : 0; }
+  bulle(t > tD && t < T.ouvre && Math.floor((t - tD - 1.5) / 4.5) % 2 ? 'Vite !! 😭' : 'Au secours ! 😭', bx, by - 8, ba, 34);
+  // bord du cadre
+  ctx.save(); ctx.strokeStyle = 'rgba(255,140,210,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(X0 - 8, Y0 - 8, MW + 16, MH + 16, 34); ctx.stroke(); ctx.restore();
+
+  // ---------- en-tête ----------
+  const ti = eo(prog(t, 0, .4));
+  texte(N.titre || 'Va-t-il la sauver ? 😳', 540, 190, { size: 82, sw: 16, scale: .8 + .2 * back(ti), alpha: ti });
+  // score + clé + objectif
+  const sc = String(F.score).padStart(5, '0');
+  texte('SCORE', 70, 312, { size: 22, font: 'SIZEpx "Press Start 2P"', color: '#ff9fd6', sw: 0, align: 'left', shadow: false });
+  texte(sc, 200, 312, { size: 30, font: 'SIZEpx "Press Start 2P"', color: '#fff', sw: 0, align: 'left', shadow: false });
+  ctx.save(); ctx.font = '46px "Noto Color Emoji"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.globalAlpha = t >= tCle ? 1 : .28; ctx.translate(990, 312);
+  const kc = prog(t, tCle, tCle + .4); ctx.scale(1 + .5 * Math.sin(kc * Math.PI), 1 + .5 * Math.sin(kc * Math.PI));
+  ctx.fillText('🔑', 0, 0); ctx.restore();
+  for (let i = 0; i < 3; i++) jeton(IMG.heros, 890 - 58 * i, 312, 44, { ring: '#ffd23f', glow: 'transparent' });
+
+  // ---------- consigne en bas ----------
+  let msg = '', mt = 0;
+  if (t >= tD - .2 && t < tCle) { msg = 'Objectif : la clé 🔑'; mt = tD - .2; }
+  else if (t >= tCle && t < tSuper) { msg = 'Fonce la libérer ! 🏃‍♂️'; mt = tCle; }
+  else if (t >= tSuper && t < T.ouvre) { msg = 'Super-pastille : mange-les ! 😈'; mt = tSuper; }
+  if (msg) texte(msg, 540, Y0 + MH + 80, { size: 46, sw: 12, stroke: '#3a1670', alpha: eo(prog(t, mt, mt + .25)), scale: .85 + .15 * back(prog(t, mt, mt + .3)) });
+
+  // « C'est parti ! »
+  { const k = prog(t, tD - .7, tD + .5); if (k > 0 && k < 1) texte("C'est parti !", 540, Y0 + MH / 2, { size: 110, sw: 20, scale: back(clamp(k * 3)), alpha: 1 - prog(k, .75, 1) }); }
+  // « Sauvée ! »
+  { const k = prog(t, T.coeur - .1, T.coeur + .4); if (k > 0) texte('SAUVÉE ! ❤️', 540, Y0 + 230, { size: 120, sw: 22, stroke: '#ff2d55', scale: back(k), alpha: 1 - prog(t, T.fin, T.fin + .3) }); }
+
+  // ---------- fin : logo + s'abonner ----------
+  const f = prog(t, T.fin, T.fin + .5);
+  if (f > 0) {
+    ctx.fillStyle = `rgba(12,5,28,${.78 * f})`; ctx.fillRect(0, 0, 1080, 1920);
+    const lk = back(prog(t, T.fin + .1, T.fin + .6));
+    ctx.save(); ctx.translate(540, 760); ctx.scale(lk, lk);
+    ctx.shadowColor = '#ff4fa8'; ctx.shadowBlur = 60; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 138, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.arc(0, 0, 130, 0, 7); ctx.clip(); ctx.drawImage(IMG.logo, -130, -130, 260, 260); ctx.restore();
+    texte('Elle est libre…', 540, 1000, { size: 76, sw: 14, alpha: prog(t, T.fin + .3, T.fin + .6) });
+    texte('pour l\'instant 😏', 540, 1090, { size: 76, sw: 14, alpha: prog(t, T.fin + .5, T.fin + .8) });
+    const bk = back(prog(t, T.fin + .8, T.fin + 1.2)), clic = prog(t, T.clic, T.clic + .12), done = t > T.clic + .1;
+    ctx.save(); ctx.translate(540, 1300); ctx.scale(bk * (1 - .08 * Math.sin(clic * Math.PI)), bk * (1 - .08 * Math.sin(clic * Math.PI)));
+    ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 30; ctx.fillStyle = done ? '#2b2b33' : '#ff2d55';
+    ctx.beginPath(); ctx.roundRect(-270, -70, 540, 140, 70); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.font = '800 58px "Inter Tight"'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(done ? 'Abonné ✓' : '＋ S\'abonner', 0, 4); ctx.restore();
+    texte('Niveau 2 bientôt…', 540, 1470, { size: 44, sw: 0, color: '#ff9fd6', alpha: prog(t, T.fin + 1.2, T.fin + 1.5) });
+    // main qui clique
+    const hk = prog(t, T.clic - .7, T.clic);
+    if (hk > 0) { ctx.save(); ctx.font = '96px "Noto Color Emoji"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.translate(700 - 120 * eo(hk) * 0 + 160 * (1 - eo(hk)), 1380 + 140 * (1 - eo(hk)) - 10 * Math.sin(clic * Math.PI)); ctx.fillText('👆', 0, 0); ctx.restore(); }
+  }
+};
+</script></body></html>

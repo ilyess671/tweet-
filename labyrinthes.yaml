@@ -1,0 +1,53 @@
+# ============================================================================
+#  LABYRINTHE — « Va-t-il la sauver ? » (jeu de poursuite en 2D avec les têtes)
+#  Rendu : python3 moteur/labyrinthe/build.py NN   →  sorties/labyrinthe-NN.mp4
+#  Têtes : assets/labyrinthe/heros.png, poursuivante.png, prisonniere.png
+# ============================================================================
+#  Légende du labyrinthe :
+#   #  mur          .  pastille        o  super-pastille (les poursuivantes ont peur)
+#   P  départ du héros                 K  la clé
+#   C  prison (la prisonnière)         =  barreaux (porte de la prison)
+#   G  maison des poursuivantes        -  porte de leur maison
+#   (espace) couloir sans pastille
+
+niveaux:
+
+  - numero: 1
+    titre: "Va-t-il la sauver ? 😳"
+    labyrinthe:
+      - "###############"
+      - "#o...#CCC#...o#"
+      - "#.##.#CCC#.##.#"
+      - "#.##.##=##.##.#"
+      - "#.............#"
+      - "#.##.##-##.##.#"
+      - "#....#GGG#....#"
+      - "##.#.#####.#.##"
+      - "#..#.......#..#"
+      - "#.##.#.#.#.##.#"
+      - "#......P......#"
+      - "#.#.#.#.#.#.#.#"
+      - "#o#...#.#...#o#"
+      - "#.###.#.#.###.#"
+      - "#.....#.#.....#"
+      - "#.###.#.#.###.#"
+      - "#K............#"
+      - "###############"
+    # Trajet du héros : cases [ligne, colonne] (0 = en haut à gauche), « cle », « prison ».
+    # Le plus court chemin relie les étapes ; les super-pastilles sont évitées sauf si on les vise.
+    trajet:
+      - [8, 10]
+      - [4, 13]
+      - [4, 1]
+      - cle
+      - [12, 1]
+      - [4, 1]
+      - prison
+    poursuite:
+      vitesse_heros: 5        # cases par seconde
+      anticipation: 4         # l'embusquée vise 4 cases devant le héros
+      duree_peur: 6
+      graine: 482810          # réglages trouvés par moteur/labyrinthe/regler.js
+      poursuivantes:
+        - {sortie: 2.44, vitesse: 0.84, aleat: 1.39}
+        - {sortie: 5.75, vitesse: 0.84, aleat: 1.22}
