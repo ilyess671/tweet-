@@ -12,7 +12,7 @@ canvas{display:block}
 const C = window.CONFIG, N = C.niveau;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const S = Labyrinthe.simulate(N);
-const CELL = 70, MW = S.W * CELL, MH = S.H * CELL, X0 = (1080 - MW) / 2, Y0 = (1920 - MH) / 2;
+const CELL = 70, MW = S.W * CELL, MH = S.H * CELL, X0 = (1080 - MW) / 2, Y0 = Math.max(165, (1920 - MH) / 2);
 const FPS = 30;
 const tD = S.tDepart, tO = S.tOuvre;
 const T = { ouvre: tO, zoom: tO + 0.15, barreaux: tO + 0.7, sortie: tO + 1.25, coeur: tO + 1.6 };
@@ -106,9 +106,14 @@ function camera(t) {
   const zp = { s: 2.3, x: px(prisonC[1]), y: py(prisonC[0]) + 40 };
   const zf = { s: 1.75, x: px(prisonC[1]), y: py(prisonC[0] + 1.6) };
   const mix = (a, b, k) => ({ s: a.s + (b.s - a.s) * k, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
-  if (t < tD) return mix(zp, full, eio(prog(t, tD - 1.35, tD - 0.45)));
-  if (t < T.zoom) return full;
-  return mix(full, zf, eio(prog(t, T.zoom, T.zoom + .8)));
+  let c;
+  if (t < tD) c = mix(zp, full, eio(prog(t, tD - 1.35, tD - 0.45)));
+  else if (t < T.zoom) c = full;
+  else c = mix(full, zf, eio(prog(t, T.zoom, T.zoom + .8)));
+  // la caméra ne sort jamais du labyrinthe (pas de bande vide au bord)
+  const hw = (MW + 16) / 2 / c.s, hh = (MH + 16) / 2 / c.s;
+  c.x = clamp(c.x, X0 - 8 + hw, X0 + MW + 8 - hw); c.y = clamp(c.y, Y0 - 8 + hh, Y0 + MH + 8 - hh);
+  return c;
 }
 
 function etat(t) { return S.frames[clamp(Math.floor(t * FPS + 1e-6), 0, S.frames.length - 1)]; }
@@ -226,6 +231,13 @@ window.render = function (t) {
   ctx.restore();
   // bord du cadre
   ctx.save(); ctx.strokeStyle = 'rgba(255,140,210,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(X0 - 8, Y0 - 8, MW + 16, MH + 16, 34); ctx.stroke(); ctx.restore();
+  // score (façon borne d'arcade)
+  ctx.save(); ctx.textBaseline = 'middle'; ctx.font = '30px "Press Start 2P"'; ctx.textAlign = 'right';
+  ctx.fillStyle = '#ff9fd6'; ctx.shadowColor = '#ff3fa4'; ctx.shadowBlur = 14; ctx.fillText('SCORE', 530, Y0 - 62);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(255,255,255,.6)';
+  const pop = Math.max(0, ...S.events.filter(e => e.type === 'mange' || e.type === 'super' || e.type === 'cle').map(e => 1 - prog(t, e.t, e.t + .3)).filter(v => v < 1));
+  ctx.translate(560, Y0 - 62); ctx.scale(1 + .25 * pop, 1 + .25 * pop);
+  ctx.font = '40px "Press Start 2P"'; ctx.fillText(String(F.score).padStart(5, '0'), 0, 2); ctx.restore();
 
 };
 </script></body></html>

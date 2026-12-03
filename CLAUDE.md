@@ -142,8 +142,8 @@ palmiers — refusé). Ne pas changer de thème sans demande.
 Autre style de vidéo, sans gameplay : un jeu de labyrinthe néon (genre « mange les pastilles »,
 labyrinthe et graphismes originaux). Jason (tête de l'homme, anneau doré) part chercher la clé 🔑,
 deux poursuivantes (tête de la brune ×2, anneaux rouge/orange) le chassent, la super-pastille les rend
-bleues et il peut les manger, puis il ouvre la prison où Mandy (la blonde) est derrière les barreaux → cœurs. ~19 s.
-**Aucun texte à l'écran** (demande de l'utilisateur) : uniquement le jeu, centré. Musique chiptune
+bleues et il peut les manger, puis il ouvre la prison où Mandy (la blonde) est derrière les barreaux → cœurs. ~20 s.
+**Aucun texte à l'écran** sauf le SCORE en haut (demande de l'utilisateur) : uniquement le jeu ; labyrinthe haut (15 × 24 cases) qui prend presque tout l'écran. Musique chiptune
 du début à la fin + une voix au début, générée par l'utilisateur : « Aide Jason à retrouver Mandy ! »
 (`voix:` dans le bloc ; le héros part quand elle a fini, la musique est baissée dessous).
 - Niveaux : `labyrinthes.yaml` (labyrinthe en texte, trajet du héros par étapes, réglages de poursuite).
