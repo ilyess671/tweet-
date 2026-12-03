@@ -33,30 +33,25 @@ niveaux:
       - "#.###.....###.#"
       - "#...#.###.#...#"
       - "#.#.#.....#.#.#"
-      - "#o..#.#.#.#..o#"
+      - "#...#.#.#.#...#"
       - "#.#.#.#.#.#.#.#"
       - "#...#.....#...#"
       - "#.###.#.#.###.#"
       - "#K............#"
       - "###############"
-    # Trajet du héros : cases [ligne, colonne] (0 = en haut à gauche), « cle », « prison ».
-    # Le plus court chemin relie les étapes ; les super-pastilles sont évitées sauf si on les vise.
+    # Étapes du héros : « cle », « prison », ou des cases [ligne, colonne] (0 = en haut à gauche).
+    # Il y va tout seul en évitant les poursuivantes (demi-tours, détours, super-pastilles quand il est coincé).
     depart: 0.9               # le héros démarre à 0,9 s (accroche TikTok : action tout de suite)
-    trajet:
-      - [8, 10]
-      - [4, 10]
-      - [8, 13]
-      - [14, 9]
-      - [20, 5]
-      - cle
-      - [18, 1]
-      - [4, 1]
-      - prison
+    duree_partie: [15, 22]    # durée visée de la partie (secondes) pour --regler
+    gardes_possibles: [[20, 2], [21, 5], [18, 3], [22, 4]]   # où la gardienne peut commencer (près de la clé)
+    trajet: [cle, prison]
     poursuite:
       vitesse_heros: 6         # cases par seconde
-      anticipation: 5          # l'embusquée vise N cases devant le héros
-      duree_peur: 3
-      graine: 280924           # réglages trouvés par build.py 1 --regler (danger toutes les ~3 s)
+      anticipation: 6          # l'embusquée vise N cases devant le héros
+      duree_peur: 3.2
+      prudence: 1.17           # à quel point Jason évite les poursuivantes
+      hesitation: 0.98
+      graine: 147392           # réglages trouvés par build.py 1 --regler (Jason galère : 7 frôlements, 6 demi-tours)
       poursuivantes:
-        - {sortie: 0.77, vitesse: 0.94, aleat: 0.15}
-        - {sortie: 1.43, vitesse: 0.88, embusque: true, aleat: 0.01}
+        - {sortie: 0.35, vitesse: 1.0, aleat: 0.38}
+        - {sortie: 0.57, case: [18, 3], vitesse: 0.92, garde: 3, aleat: 1.24}   # la gardienne de la clé

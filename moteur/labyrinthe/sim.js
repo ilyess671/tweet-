@@ -1,6 +1,7 @@
 // Simulation déterministe de la course-poursuite dans le labyrinthe (même code dans Node et dans la page).
-// Le héros suit un trajet écrit à la main (étapes), les poursuivantes le chassent toutes seules
-// (plus court chemin vers lui, ou vers l'endroit où il va pour l'embusquée).
+// Le héros va d'étape en étape (clé, prison…) mais réagit aux poursuivantes : il évite les couloirs où
+// elles arrivent, fait demi-tour quand l'une lui barre la route, se sert des super-pastilles quand il est coincé.
+// Les poursuivantes le chassent toutes seules (plus court chemin vers lui, ou vers là où il va pour l'embusquée).
 // simulate(niveau) → { frames (120 i/s), pastilles mangées, événements, temps clés }.
 (function (root) {
   const DIRS = [[-1, 0], [0, -1], [1, 0], [0, 1]];          // haut, gauche, bas, droite (ordre de préférence)
@@ -60,21 +61,17 @@
       if (v === 'o') super_.add(key(r, c));
     }));
 
-    // trajet du héros : étapes reliées par le plus court chemin (en évitant les super-pastilles non visées)
-    const evite = (r, c) => G.heros(r, c);
-    let trajet = [start];
-    for (const e of N.trajet) {
-      const cible = e === 'cle' ? cle : e === 'prison' ? portePrison : e;
-      const passe = (r, c) => evite(r, c) && (!super_.has(key(r, c)) || (r === cible[0] && c === cible[1]));
-      trajet = trajet.concat(chemin(G, trajet[trajet.length - 1], cible, passe).slice(1));
-    }
+    // étapes du héros
+    const etapes = (N.trajet || ['cle', 'prison']).map(e => e === 'cle' ? cle : e === 'prison' ? portePrison : e);
+    const distEtape = etapes.map(c => bfs(G, c, G.heros));
+    const trajet = [start];                                   // cases réellement parcourues
 
     const vH = P.vitesse_heros || 5, tDepart = N.depart || 2.6;
-    const H = { from: start, to: start, p: 0, i: 0, x: start[1], y: start[0], dir: [0, 1], cle: false, fini: false };
+    const H = { from: start, to: start, p: 0, x: start[1], y: start[0], dir: [0, 0], cle: false, fini: false, etape: 0, dernierDemi: -9 };
     const lahead = P.anticipation || 4;
     const poursuivantes = (P.poursuivantes || [{ sortie: 0.5 }, { sortie: 3 }]).map((o, j) => {
-      const m = maison[Math.min(j * 2, maison.length - 1)];
-      return { j, mode: 'maison', sortie: tDepart + o.sortie, vit: vH * (o.vitesse || 0.9), embusque: !!o.embusque,
+      const m = o.case || maison[Math.min(j * 2, maison.length - 1)];   // « case » : commence hors de la maison
+      return { j, mode: 'maison', dehors: !!o.case, sortie: tDepart + o.sortie, vit: vH * (o.vitesse || 0.9), embusque: !!o.embusque, garde: o.garde || 0,
         from: m, to: m, p: 0, x: m[1], y: m[0], dir: [0, 0], peur: 0, vol: null, aleat: o.aleat || 0 };
     });
 
@@ -83,7 +80,41 @@
     const dureePeur = P.duree_peur || 6;
     const finSim = N.duree_max || 40;
 
-    function decide(E, cible, fuir) {
+    // ---- choix du héros à chaque carrefour ----
+    const prudence = P.prudence ?? 1, hesite = P.hesitation ?? 0.3;
+    function risque(d) { return d <= 1 ? 60 : d === 2 ? 14 : d === 3 ? 5 : d === 4 ? 1.5 : 0; }
+    function decideHeros() {
+      const [r, c] = H.from, dg = distEtape[H.etape];
+      const chasseuses = poursuivantes.filter(E => E.mode === 'chasse').map(E => bfs(G, E.to, (a, b) => G.chasse(a, b, false)));
+      const peureuses = poursuivantes.filter(E => E.mode === 'peur').map(E => bfs(G, E.to, (a, b) => G.chasse(a, b, false)));
+      const procheIci = Math.min(99, ...chasseuses.map(d => d.get(key(r, c)) ?? 99));
+      let best = null, bs = Infinity;
+      for (const [dr, dc] of DIRS) {
+        const n = [r + dr, c + dc], k = key(...n);
+        if (!G.heros(...n)) continue;
+        let s = dg.get(k) ?? 99;
+        for (const d of chasseuses) s += prudence * risque(d.get(k) ?? 99);
+        for (const d of peureuses) if ((d.get(k) ?? 99) <= 3) s -= 2;
+        const pa = pastilles.get(k);
+        if (super_.has(k) && pa && pa.mangee === null && !(n[0] === etapes[H.etape][0] && n[1] === etapes[H.etape][1])) s += procheIci <= 4 ? -4 : 8;
+        if (dr === -H.dir[0] && dc === -H.dir[1] && (H.dir[0] || H.dir[1])) s += 0.8;
+        s += rand() * hesite;
+        if (s < bs) { bs = s; best = n; }
+      }
+      return best;
+    }
+    // case que vise l'embusquée : quelques cases devant le héros sur son chemin vers l'étape en cours
+    function devantHeros() {
+      const dg = distEtape[Math.min(H.etape, etapes.length - 1)];
+      let cur = H.to;
+      for (let i = 0; i < lahead; i++) {
+        const k = dg.get(key(...cur)); if (!k) break;
+        for (const [dr, dc] of DIRS) { const n = [cur[0] + dr, cur[1] + dc]; if (dg.get(key(...n)) === k - 1) { cur = n; break; } }
+      }
+      return cur;
+    }
+
+    function decide(E, cible, fuir, demiOk = false) {
       const [r, c] = E.to, opts = [];
       for (const [dr, dc] of DIRS) {
         const n = [r + dr, c + dc];
@@ -92,7 +123,7 @@
         const demi = dr === -E.dir[0] && dc === -E.dir[1] && (E.dir[0] || E.dir[1]);
         opts.push({ n, d: [dr, dc], demi });
       }
-      let ok = opts.filter(o => !o.demi); if (!ok.length) ok = opts;
+      let ok = demiOk ? opts : opts.filter(o => !o.demi); if (!ok.length) ok = opts;
       const dist = bfs(G, cible, (a, b) => G.chasse(a, b, E.mode === 'sortie' || E.mode === 'retour'));
       let best = null, bs = Infinity;
       for (const o of ok) {
@@ -108,10 +139,20 @@
       for (let s = 0; s < SUB; s++, t += dt) {
         // ---- héros ----
         if (t >= tDepart && !H.fini) {
+          if (H.dir[0] === 0 && H.dir[1] === 0) { H.to = decideHeros(); H.dir = [H.to[0] - H.from[0], H.to[1] - H.from[1]]; }
+          // demi-tour en plein couloir si une poursuivante arrive en face
+          if (t - H.dernierDemi > 0.45) for (const E of poursuivantes) {
+            if (E.mode !== 'chasse') continue;
+            const vx = E.x - H.x, vy = E.y - H.y, d = Math.hypot(vx, vy);
+            if (d < 1.7 && d > 0.01 && (vx * H.dir[1] + vy * H.dir[0]) / d > 0.75) {
+              [H.from, H.to] = [H.to, H.from]; H.p = 1 - H.p; H.dir = [-H.dir[0], -H.dir[1]];
+              H.dernierDemi = t; ev.push({ t, type: 'demitour', j: E.j }); break;
+            }
+          }
           H.p += vH * dt;
           while (H.p >= 1) {
-            H.p -= 1; H.i++;
-            H.from = trajet[H.i];
+            H.p -= 1;
+            H.from = H.to; trajet.push(H.from);
             const [r, c] = H.from, k = key(r, c);
             const pa = pastilles.get(k);
             if (pa && pa.mangee === null) {
@@ -126,20 +167,26 @@
               }
             }
             if (r === cle[0] && c === cle[1] && !H.cle) { H.cle = true; ev.push({ t, type: 'cle', r, c }); }
-            if (H.i >= trajet.length - 1) {
-              H.fini = true; H.p = 0; H.to = H.from;
-              if (H.cle) { tOuvre = t; ev.push({ t, type: 'ouvre', r, c }); }
-              break;
+            const but = etapes[H.etape];
+            if (r === but[0] && c === but[1] && (etapes[H.etape] !== portePrison || H.cle)) {
+              H.etape++;
+              if (H.etape >= etapes.length) {
+                H.fini = true; H.p = 0; H.to = H.from;
+                if (H.cle) { tOuvre = t; ev.push({ t, type: 'ouvre', r, c }); }
+                break;
+              }
             }
-            H.to = trajet[H.i + 1];
-            H.dir = [H.to[0] - H.from[0], H.to[1] - H.from[1]];
+            H.to = decideHeros();
+            const nd = [H.to[0] - H.from[0], H.to[1] - H.from[1]];
+            if (nd[0] === -H.dir[0] && nd[1] === -H.dir[1] && t - H.dernierDemi > 0.45) { H.dernierDemi = t; ev.push({ t, type: 'demitour' }); }
+            H.dir = nd;
           }
           H.y = H.from[0] + (H.to[0] - H.from[0]) * H.p; H.x = H.from[1] + (H.to[1] - H.from[1]) * H.p;
         }
         if (tOuvre !== null) continue;          // tout s'arrête quand la prison s'ouvre
         // ---- poursuivantes ----
         for (const E of poursuivantes) {
-          if (E.mode === 'maison') { if (t >= E.sortie) { E.mode = 'sortie'; } else continue; }
+          if (E.mode === 'maison') { if (t >= E.sortie) { E.mode = E.dehors ? 'chasse' : 'sortie'; E.dehors = false; } else continue; }
           if (E.mode === 'vole') {
             const k = Math.min(1, (t - E.vol.t0) / E.vol.d);
             const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
@@ -153,11 +200,16 @@
           while (E.p >= 1) {
             E.p -= 1; E.from = E.to;
             if (E.mode === 'sortie' && E.from[0] === sortieMaison[0] && E.from[1] === sortieMaison[1]) E.mode = tPeur >= 0 && t < tPeur + dureePeur && false ? 'peur' : 'chasse';
-            let cible;
+            let cible, monte = false;
             if (E.mode === 'sortie') cible = sortieMaison;
-            else if (E.embusque) cible = trajet[Math.min(trajet.length - 1, H.i + lahead)];
+            else if (E.garde && H.etape < etapes.length) {
+              // gardienne : reste près de la clé puis de la prison, ne fonce que si le héros s'approche
+              const but = etapes[H.etape], dh = distEtape[H.etape].get(key(...H.to)) ?? 99;
+              cible = dh <= E.garde ? H.to : but; monte = dh > E.garde;   // fait les cent pas devant l'étape
+            }
+            else if (E.embusque) cible = devantHeros();
             else cible = H.to;
-            const o = decide(E, cible, E.mode === 'peur');
+            const o = decide(E, cible, E.mode === 'peur', monte);
             if (!o) { E.to = E.from; E.p = 0; break; }
             E.to = o.n; E.dir = o.d;
           }
@@ -171,7 +223,7 @@
             ev.push({ t, type: 'mange', x: E.x, y: E.y, pts, j: E.j });
           } else if (E.mode === 'chasse' && d < 0.62) {
             ev.push({ t, type: 'attrape', j: E.j, d });
-          } else if (E.mode === 'chasse' && d < (P.frole || 1.25) && t - lastFrole > 1.5) {
+          } else if (E.mode === 'chasse' && d < (P.frole || 1.5) && t - lastFrole > 1.2) {
             lastFrole = t; ev.push({ t, type: 'frole', j: E.j, d });
           }
         }

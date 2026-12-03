@@ -25,18 +25,9 @@ function danger(t) {
   for (const g of F.g) if (g.mode === 'chasse') d = Math.min(d, Math.hypot(g.x - F.h.x, g.y - F.h.y));
   return d;
 }
-// Ralenti sur le frôlement le plus serré (de préférence juste avant la super-pastille) + arrêt sur image quand il en mange une
+// Arrêt sur image quand il mange une poursuivante (pas de ralenti : refusé par l'utilisateur)
 const EFFETS = [];
 {
-  const sup = S.events.find(e => e.type === 'super');
-  const froles = S.events.filter(e => e.type === 'frole').map(e => {
-    let tm = e.t, dm = 99;
-    for (let x = e.t; x < e.t + .7; x += 1 / FPS) { const d = danger(x); if (d < dm) { dm = d; tm = x; } }
-    return { t: tm, d: dm };
-  });
-  const avant = sup ? froles.filter(f => f.t < sup.t && sup.t - f.t < 2) : [];
-  const choix = (avant.length ? avant : froles).sort((a, b) => a.d - b.d)[0];
-  if (choix) EFFETS.push({ type: 'ralenti', s0: choix.t - .3, s1: choix.t + .15, f: .3 });
   const m = S.events.find(e => e.type === 'mange');
   if (m) EFFETS.push({ type: 'arret', s0: m.t, s1: m.t, gel: .28 });
   EFFETS.sort((a, b) => a.s0 - b.s0);
@@ -168,7 +159,6 @@ function camera(t) {
       const a = { frole: .12, cle: .14, super: .18, mange: .2 }[e.type]; if (!a) continue;
       const k = t - e.t; if (k > 0 && k < .9) z = Math.max(z, a * Math.min(1, k / .08) * Math.pow(1 - k / .9, 2));
     }
-    for (const e of EFFETS) if (e.type === 'ralenti') z = Math.max(z, .5 * eio(prog(t, e.s0 - .12, e.s0 + .05)) * (1 - eio(prog(t, e.s1, e.s1 + .35))));
     const k = z / (1 + z);
     c = { s: c.s * (1 + z), x: c.x + (hx - c.x) * k * 1.4, y: c.y + (hy - c.y) * k * 1.4 };
   }

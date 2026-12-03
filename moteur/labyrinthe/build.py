@@ -44,16 +44,6 @@ def cadenas(vol=0.8):
     return vol * out
 
 
-def battement(vol=0.9):
-    """Cœur qui bat (boum-boum grave), pour les ralentis."""
-    out = np.zeros(int(0.6 * SR))
-    for dl, g in ((0, 1), (0.22, 0.7)):
-        t = t_(0.25); f = 48 + 40 * np.exp(-t / 0.03)
-        s = np.sin(2 * np.pi * np.cumsum(f) / SR) * env(len(t), 0.003, 0.07) * g
-        st = int(dl * SR); out[st:st + len(s)] += s
-    return vol * out
-
-
 def musique(duree, t0, t1, tpeur, dpeur, bpm=138, tcle=None, bpm2=162):
     """Petite boucle chiptune originale (basse + arpèges), jouée pendant la partie."""
     n = int(duree * SR); out = np.zeros(n)
@@ -94,11 +84,7 @@ def bande_son(info, sortie_wav, avec_musique=True, voix=None):
     E.append((0.2, sfx.whoosh(0.7, 0.45)))                               # la caméra recule
     E.append((tD - 0.05, sfx.chime([1046.5, 1318.5, 1568], step=0.05, vol=0.35, decay=0.25)))
     for e in info.get('effets', []):
-        if e['type'] == 'ralenti':                                       # ralenti : cœur qui bat + souffle
-            E.append((e['t'] - 0.1, sfx.whoosh(0.5, 0.5)))
-            for k in range(int((e['fin'] - e['t']) / 0.75) + 1):
-                E.append((e['t'] + k * 0.75, battement()))
-        elif e['type'] == 'arret':                                       # arrêt sur image : impact
+        if e['type'] == 'arret':                                       # arrêt sur image : impact
             E.append((e['t'], sfx.clac(0.8)))
     tsuper = None
     for e in ev:
@@ -111,6 +97,8 @@ def bande_son(info, sortie_wav, avec_musique=True, voix=None):
             E.append((t, sfx.riser(0.4, 0.3)))
         elif e['type'] == 'cle':
             E.append((t, sfx.chime([1318.5, 1760, 2093], step=0.06, vol=0.45, decay=0.4))); E.append((t + 0.05, sfx.sparkle(0.3)))
+        elif e['type'] == 'demitour':                                    # dérapage
+            E.append((t, sfx.whoosh(0.22, 0.22)))
         elif e['type'] == 'frole':
             E.append((t - 0.12, sfx.whoosh(0.4, 0.55)))
         elif e['type'] == 'mange':
@@ -133,10 +121,6 @@ def bande_son(info, sortie_wav, avec_musique=True, voix=None):
         v0, v1 = voix['debut'], voix['debut'] + voix['duree']
         bas = np.clip(np.minimum(tt - (v0 - 0.15), (v1 + 0.3) - tt) / 0.2, 0, 1)
         m *= 1 - 0.6 * bas
-    for e in info.get('effets', []):                                    # la musique s'efface pendant les ralentis
-        if e['type'] == 'ralenti':
-            creux = np.clip(np.minimum(tt - e['t'] + 0.05, e['fin'] + 0.2 - tt) / 0.15, 0, 1)
-            m *= 1 - 0.8 * creux
     tm = Path(str(sortie_wav) + '.musique.wav')
     st = np.stack([m, m], 1)
     import wave

@@ -146,12 +146,16 @@ bleues et il peut les manger, puis il ouvre la prison où Mandy (la blonde) est 
 **Aucun texte à l'écran** sauf le SCORE en haut (demande de l'utilisateur) : uniquement le jeu ; labyrinthe haut (15 × 24 cases) qui prend presque tout l'écran. Musique chiptune
 du début à la fin + une voix au début, générée par l'utilisateur : « Aide Jason à retrouver Mandy ! »
 (`voix:` dans le bloc ; le héros part quand elle a fini, la musique est baissée dessous).
-**Rythme TikTok** (validé pour la publication) : 1re image = gros plan sur Mandy en cage avec les brunes
-et Jason visibles, coup sonore à 0 s, la caméra recule et Jason part à 0,9 s ; danger toutes les ~3 s
-(`--regler` note le plus long trou sans action) ; **ralenti** automatique sur le frôlement le plus serré
-(zoom + battements de cœur, musique coupée), **arrêt sur image** + flash quand il mange une brune,
-coups de zoom sur chaque événement, bord rouge qui pulse quand une brune est proche, Jason plus gros
-pendant la super-pastille, musique plus rapide après la clé. Vidéo ≈ 17 s.
+**Rythme TikTok** : 1re image = gros plan sur Mandy en cage avec les brunes et Jason visibles, coup
+sonore à 0 s, la caméra recule et Jason part à 0,9 s ; jamais plus de ~3 s sans action. **Pas de ralenti**
+(refusé par l'utilisateur) ; seulement un court arrêt sur image + flash quand il mange une brune, coups de
+zoom sur les événements, bord rouge qui pulse quand une brune est proche, musique plus rapide après la clé.
+**Jason doit galérer** (demande de l'utilisateur) : il n'a plus de trajet tracé, il va vers la clé puis la
+prison en évitant les brunes (demi-tours, détours) ; une brune est **gardienne** (`case:` = elle commence
+près de la clé, `garde: N` = elle ne fonce que s'il est à moins de N cases de son but, sinon elle fait les
+cent pas devant la clé puis devant la prison) ; pas de super-pastille près de la clé (seulement en haut,
+près de la prison). `--regler` exige ≥ 3 frôlements (< 1,5 case), note les demi-tours, une frayeur juste
+avant la prison et le plus long trou sans action ; `duree_partie: [15, 22]`. Vidéo ≈ 24 s.
 - Niveaux : `labyrinthes.yaml` (labyrinthe en texte, trajet du héros par étapes, réglages de poursuite).
 - `python3 moteur/labyrinthe/build.py NN --apercu` → `sorties/apercus/labyrinthe-NN.png` ;
   `build.py NN` → `sorties/labyrinthe-NN.mp4` (≈ 1 min) ; `--sans-musique` ; `--force`.
