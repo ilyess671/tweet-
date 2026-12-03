@@ -36,6 +36,9 @@ FORMATS = {
     'debut': dict(pause=2.5, voix=1.0, blanc_max=None, timer=1.0, fin=1.5, garder_phrases=True),
     # debut + gameplay en grand au début, phrase d'accroche, zoom sur l'image figée, appel aux commentaires plus tôt
     'accroche': dict(pause=2.5, voix=1.0, blanc_max=None, timer=1.0, fin=1.5, garder_phrases=True, accroche=True),
+    # test : style « motion design » (pub d'app), modèle séparé moteur/kinetic.html
+    'kinetique': dict(pause=2.5, voix=1.0, blanc_max=None, timer=1.0, fin=1.5, garder_phrases=True, accroche=True,
+                      template='kinetic.html'),
 }
 DEFAUTS = {
     'duree_intro': 5.0,       # secondes de gameplay avant la pause
@@ -179,6 +182,12 @@ def reperes(stt, v, E=None):
     r['avant_outro'] = W[iout - 1]['end']
     iab = find(lambda i: N[i].startswith('abonne'), iout)
     r['abonne'] = W[iab]['start'] if iab is not None else W[-1]['start']
+    # mots de la révélation et de la fin (pour les modèles qui les affichent en gros)
+    ir0 = irep if irep is not None else ireg + 1
+    r['rev_t'] = [W[i]['start'] for i in range(ir0, iout)]
+    r['_rev_txt'] = [raw[i] for i in range(ir0, iout)]
+    r['out_t'] = [W[i]['start'] for i in range(iout, len(W))]
+    r['_out_txt'] = [raw[i] for i in range(iout, len(W))]
     # phrase de commentaire entre le titre et A : le surlignage se déclenche au milieu
     r['surlignage'] = (r['titre_fin'] + r['avant_A']) / 2
     r.update({k: float(x) for k, x in force.items()})
@@ -413,6 +422,10 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
         cfg['hook2']['mots'][0][1] = min(cfg['hook2']['mots'][0][1], -0.4)   # 1er mot net dès l'image 0
     conf = {'cfg': cfg, 'T': T, 'duree': M['duree'], 'logo': f"file://{ROOT / 'assets' / 'logo.png'}",
             'theme': v.get('theme', reg.get('theme', 'pastel'))}   # 'pastel' ou 'nuit' (Vice City Night)
+    conf['template'] = FORMATS.get(v.get('format'), {}).get('template', 'template.html')
+    conf['workdir'] = str(work)
+    cfg['revWords'] = [[w, t + M['O2']] for w, t in zip(R['_rev_txt'], R['rev_t'])]
+    cfg['outWords'] = [[w, t + M['O2']] for w, t in zip(R['_out_txt'], R['out_t'])]
 
     # images du gameplay (intro, image figée, suite)
     sig = f"{clip.stat().st_mtime}-{M['intro_start']}-{M['pause_a']}-{M['segs']}-{M['suite_len']:.2f}"

@@ -23,7 +23,7 @@ const { spawn } = require('child_process');
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
   await page.addInitScript(c => { window.CONFIG = c; }, conf);
-  await page.goto('file://' + path.join(__dirname, 'template.html'));
+  await page.goto('file://' + path.join(__dirname, conf.template || 'template.html'));
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
   const draw = t => page.evaluate(async ([t, s]) => {
