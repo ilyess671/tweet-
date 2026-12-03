@@ -77,7 +77,8 @@ Stats : #1 normale 6,5 s / 1,2 % ; #2 `debut` 5,0 s / 0,76 % (519 vues) ; #3 `ac
 **Carte « Défi »** (validée) : quand la voix commence par une phrase d'accroche, ses mots s'affichent
 automatiquement, au rythme de la voix, dans une carte blanche sous le gameplay (titre `accroche_titre`,
 défaut « Défi » ; mots surlignés `accroche_surligne`), qui laisse la place à la carte situation à la pause.
-Refusé par l'utilisateur : texte par-dessus le gameplay, cercle sur la cible, cartes A/B/C à cadenas.
+Refusé par l'utilisateur : texte par-dessus le gameplay, cercle sur la cible, cartes A/B/C à cadenas,
+style « motion design » façon pub d'app (`--format=kinetique`, moteur/kinetic.html : gardé mais refusé).
 Accroche enregistrée à part (réutilisable d'une vidéo à l'autre) : `accroche_voix: accroche-vrai-joueur.mp3`
 (fichier dans `entrees/`) → jouée à 0,1 s, mots de la carte calés sur sa transcription, son du jeu baissé
 dessous. La pause doit tomber après (sinon augmenter `duree_intro`). Sans voix : `accroche_phrase:` (rythme fixe).
