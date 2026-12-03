@@ -140,22 +140,23 @@ palmiers — refusé). Ne pas changer de thème sans demande.
 
 ## Format « Labyrinthe » (jeu de poursuite 2D avec les têtes)
 Autre style de vidéo, sans gameplay : un jeu de labyrinthe néon (genre « mange les pastilles »,
-labyrinthe et graphismes originaux). Jason (tête de l'homme, anneau doré) part chercher la clé 🔑,
-deux poursuivantes (tête de la brune ×2, anneaux rouge/orange) le chassent, la super-pastille les rend
-bleues et il peut les manger, puis il ouvre la prison où Mandy (la blonde) est derrière les barreaux → cœurs. ~20 s.
-**Aucun texte à l'écran** sauf le SCORE en haut (demande de l'utilisateur) : uniquement le jeu ; labyrinthe haut (15 × 24 cases) qui prend presque tout l'écran. Musique chiptune
-du début à la fin + une voix au début, générée par l'utilisateur : « Aide Jason à retrouver Mandy ! »
-(`voix:` dans le bloc ; le héros part quand elle a fini, la musique est baissée dessous).
-**Rythme TikTok** : 1re image = gros plan sur Mandy en cage avec les brunes et Jason visibles, coup
-sonore à 0 s, la caméra recule et Jason part à 0,9 s ; jamais plus de ~3 s sans action. **Pas de ralenti**
-(refusé par l'utilisateur) ; seulement un court arrêt sur image + flash quand il mange une brune, coups de
-zoom sur les événements, bord rouge qui pulse quand une brune est proche, musique plus rapide après la clé.
-**Jason doit galérer** (demande de l'utilisateur) : il n'a plus de trajet tracé, il va vers la clé puis la
-prison en évitant les brunes (demi-tours, détours) ; une brune est **gardienne** (`case:` = elle commence
-près de la clé, `garde: N` = elle ne fonce que s'il est à moins de N cases de son but, sinon elle fait les
-cent pas devant la clé puis devant la prison) ; pas de super-pastille près de la clé (seulement en haut,
-près de la prison). `--regler` exige ≥ 3 frôlements (< 1,5 case), note les demi-tours, une frayeur juste
-avant la prison et le plus long trou sans action ; `duree_partie: [15, 22]`. Vidéo ≈ 24 s.
+labyrinthe et graphismes originaux). Jason (tête de l'homme, anneau doré) doit libérer Mandy (la blonde,
+derrière les barreaux, **3 cadenas**) : il rapporte 3 clés une par une (la suivante apparaît quand il a
+déposé la précédente ; chaque cadenas saute avec des petits cœurs). Lucia (la brune, ×2, **même anneau
+rouge** car c'est le même personnage) le chasse ; les super-pastilles les rendent bleues et il peut les manger.
+**Vidéo de 50 s à 1 min** (demande de l'utilisateur). **Pas de musique** (il ajoute la sienne ; `--musique`
+pour la boucle chiptune). **Aucun texte à l'écran** sauf le SCORE en haut et le **compte à rebours 3-2-1**
+avant le départ. Voix facultative au début : « Aide Jason à retrouver Mandy ! » (`voix:` dans le bloc).
+**Début** (validé) : gros plan sur Mandy en cage (0-1,2 s), la caméra recule, 3-2-1 avec bips, Jason part
+(`depart: 4.1`). **Pas de ralenti** (refusé) ; court arrêt sur image + flash à chaque Lucia mangée, coups
+de zoom sur les événements, bord rouge qui pulse quand Lucia est proche.
+**Jason doit galérer mais réussir** (satisfaisant) : pas de trajet tracé, il va vers chaque clé puis la
+prison en évitant Lucia (demi-tours, détours) ; une Lucia est **gardienne** (`case:` = départ près de la 1re
+clé, `garde: N` = elle ne fonce que s'il est à moins de N cases de son but, sinon elle fait les cent pas devant
+la clé ou la prison). `--regler` (≈ 5 min ; ajouter une graine en 3e argument de regler.js pour lancer
+plusieurs recherches en parallèle) exige `froles_min` frôlements (< 1,5 case) et `duree_partie`, note les
+frôlements dans chaque tiers, une frayeur avant chaque cadenas, les Lucia mangées, et pénalise les
+allers-retours sur place et les trous sans action.
 - Niveaux : `labyrinthes.yaml` (labyrinthe en texte, trajet du héros par étapes, réglages de poursuite).
 - `python3 moteur/labyrinthe/build.py NN --apercu` → `sorties/apercus/labyrinthe-NN.png` ;
   `build.py NN` → `sorties/labyrinthe-NN.mp4` (≈ 1 min) ; `--sans-musique` ; `--force`.

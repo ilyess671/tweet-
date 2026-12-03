@@ -50,11 +50,11 @@ niveaux:
     gardes_possibles: [[20, 2], [21, 5], [18, 3], [22, 4]]   # où la gardienne peut commencer (près de la 1re clé)
     poursuite:
       vitesse_heros: 6         # cases par seconde
-      anticipation: 6          # l'embusquée vise N cases devant le héros
-      duree_peur: 3.2
-      prudence: 1.17           # à quel point Jason évite les poursuivantes
-      hesitation: 0.98
-      graine: 147392           # réglages trouvés par build.py 1 --regler (Jason galère : 7 frôlements, 6 demi-tours)
+      anticipation: 2          # l'embusquée vise N cases devant le héros
+      duree_peur: 3.3
+      prudence: 2.23           # à quel point Jason évite les poursuivantes
+      hesitation: 0.59
+      graine: 517486           # réglages trouvés par build.py 1 --regler (52 s de jeu, 18 frôlements, 2 Lucia mangées)
       poursuivantes:
-        - {sortie: 0.35, vitesse: 1.0, aleat: 0.38}
-        - {sortie: 0.57, case: [18, 3], vitesse: 0.92, garde: 3, aleat: 1.24}   # la gardienne de la clé
+        - {sortie: 0.78, vitesse: 1.01, aleat: 0.33}
+        - {sortie: 0.45, case: [20, 2], vitesse: 0.99, garde: 8, aleat: 0.31}   # la gardienne (clé puis prison)
