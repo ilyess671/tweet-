@@ -144,8 +144,8 @@ labyrinthe et graphismes originaux). Jason (tête de l'homme, anneau doré) doit
 derrière les barreaux, **3 cadenas**) : il rapporte 3 clés une par une (la suivante apparaît quand il a
 déposé la précédente ; chaque cadenas saute avec des petits cœurs). Lucia (la brune, ×2, **même anneau
 rouge** car c'est le même personnage) le chasse ; les super-pastilles les rendent bleues et il peut les manger.
-**Vidéo de 50 s à 1 min** (demande de l'utilisateur). **Pas de musique** (il ajoute la sienne ; `--musique`
-pour la boucle chiptune). **Aucun texte à l'écran** sauf le SCORE en haut et le **compte à rebours 3-2-1**
+**Vidéo de 50 s à 1 min** (demande de l'utilisateur). **Pas de musique** ni de notes à chaque pastille
+(« son pixel de fond » refusé) : **bruitages seulement** ; il ajoute sa musique (`--musique` = boucle chiptune). **Aucun texte à l'écran** sauf le SCORE en haut et le **compte à rebours 3-2-1**
 avant le départ. Voix facultative au début : « Aide Jason à retrouver Mandy ! » (`voix:` dans le bloc).
 **Début** (validé) : gros plan sur Mandy en cage (0-1,2 s), la caméra recule, 3-2-1 avec bips, Jason part
 (`depart: 4.1`). **Pas de ralenti** (refusé) ; court arrêt sur image + flash à chaque Lucia mangée, coups
@@ -159,7 +159,7 @@ frôlements dans chaque tiers, une frayeur avant chaque cadenas, les Lucia mang�
 allers-retours sur place et les trous sans action.
 - Niveaux : `labyrinthes.yaml` (labyrinthe en texte, trajet du héros par étapes, réglages de poursuite).
 - `python3 moteur/labyrinthe/build.py NN --apercu` → `sorties/apercus/labyrinthe-NN.png` ;
-  `build.py NN` → `sorties/labyrinthe-NN.mp4` (≈ 1 min) ; `--sans-musique` ; `--force`.
+  `build.py NN` → `sorties/labyrinthe-NN.mp4` (≈ 3 min pour 1 min de vidéo) ; `--force`.
 - Les poursuivantes jouent toutes seules (plus court chemin) : après un changement de labyrinthe ou de
   trajet, `build.py NN --regler` cherche des réglages où il est frôlé sans être attrapé et mange une
   poursuivante ; recopier le bloc `poursuite` affiché.

@@ -93,7 +93,8 @@ def bande_son(info, sortie_wav, avec_musique=False, voix=None):
     tsuper = None
     for e in ev:
         t = e['t']
-        if e['type'] == 'pastille':
+        if e['type'] == 'pastille':                                      # notes des pastilles : retirées (son « pixel » de fond)
+            if not info.get('notes_pastilles'): continue
             E.append((t, pluck(PENTA[k % len(PENTA)] if (k // len(PENTA)) % 2 == 0 else PENTA[-1 - k % len(PENTA)]))); k += 1
         elif e['type'] == 'super':
             tsuper = t
