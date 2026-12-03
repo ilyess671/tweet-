@@ -114,8 +114,18 @@ def reperes(stt, v, E=None):
     # « Dans cette situation » : la pause tombe sur « Dans » ; ce qui précède est la phrase d'accroche
     i_dans = i_sit - 2 if i_sit >= 2 and N[i_sit - 2] == 'dans' else i_sit
     r['dans'] = W[i_dans]['start']
-    r['acc_t'] = [W[i]['start'] for i in range(i_dans)]          # mots de la phrase d'accroche (avant « Dans »)
-    r['_acc_txt'] = [W[i]['text'].strip() for i in range(i_dans)]
+    # mots de la phrase d'accroche (avant « Dans ») ; « % » et autres signes recollés au mot d'avant
+    acc = []
+    for w in stt['words']:
+        if w.get('type') != 'word' or w['start'] >= W[i_dans]['start'] - 1e-6:
+            continue
+        tx = w['text'].strip()
+        if not norm(tx) and acc and tx not in '.,!?…:;':
+            acc[-1][0] += ('\u202f' if tx in '%?!' else '') + tx
+        elif norm(tx):
+            acc.append([tx.rstrip('.,…'), w['start']])
+    r['acc_t'] = [t for _, t in acc]
+    r['_acc_txt'] = [x for x, _ in acc]
 
     # mots du titre, dans l'ordre, juste après « situation »
     toks = [norm(t) for t in v['situation'].split()]
@@ -398,7 +408,9 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
         # la phrase d'accroche dite par la voix s'affiche mot à mot dans la carte « Défi »
         hl = {norm(w) for w in v.get('accroche_surligne', ['vrai', 'joueur', 'gta', 'vi', '99', 'gens', 'personne'])}
         cfg['hook2'] = {'carte': True, 'titre': v.get('accroche_titre', 'Défi'),
-                        'mots': [[w, t + M['O1'], 'hl' if norm(w) in hl else ''] for w, t in zip(R['_acc_txt'], R['acc_t'])]}
+                        'mots': [[w, t + M['O1'], 'hl' if norm(w) in hl else ''] for w, t in zip(R['_acc_txt'], R['acc_t'])]
+                                 + ([[v.get('accroche_emoji', '👀'), R['acc_t'][-1] + M['O1'] + 0.35, '']] if v.get('accroche_emoji', '👀') else [])}
+        cfg['hook2']['mots'][0][1] = min(cfg['hook2']['mots'][0][1], -0.4)   # 1er mot net dès l'image 0
     conf = {'cfg': cfg, 'T': T, 'duree': M['duree'], 'logo': f"file://{ROOT / 'assets' / 'logo.png'}",
             'theme': v.get('theme', reg.get('theme', 'pastel'))}   # 'pastel' ou 'nuit' (Vice City Night)
 

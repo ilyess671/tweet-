@@ -168,3 +168,30 @@ videos:
       [warm] Et toi, t'avais trouvé ? Abonne-toi pour la prochaine situation !
     ajustements:
       coupes: [[1.35, 2.15], [5.25, 9.6]]   # blanc après « situation » + sans « Une de perdue, dix de retrouvées »
+
+  - numero: 7
+    titre_gameplay: "Petite faim"
+    pause_a: 6.0                # Jason et Lucia devant le frigo ouvert
+    suite_segments: [[6.0, 18.3, 1.0]]   # s'arrête avant l'écran de fin TikTok de l'auteur
+    revelation_a: 10.8          # Lucia disparaît dans le frigo
+    situation: "Jason et Lucia se servent dans le frigo."
+    surligne: [frigo]
+    reponses:
+      A: "Jason se sert un coca"
+      B: "Il enferme sa folle dans le frigo"
+      C: "La police débarque à l'appartement"
+    bonne_reponse: B
+    credit: "@colt_014"         # extrait d'un autre créateur (filigrane conservé) : à créditer dans la description
+    script: |
+      [excited] 99 % des gens n'arrivent pas à deviner la suite.
+      [mysterious] Dans cette situation…
+      Jason et Lucia se servent dans le frigo.
+      A : Jason se sert un coca.
+      B : il enferme sa folle dans le frigo.
+      C : la police débarque à l'appartement.
+      [excited] À toi de jouer ! T'as cinq secondes.
+      [whispers] Regarde bien…
+      [laughs] Réponse B ! Lucia voulait un truc frais… elle est servie.
+      [warm] Et toi, t'avais trouvé ? Abonne-toi pour la prochaine situation !
+    ajustements:
+      coupes: [[3.7, 4.9], [6.15, 7.15]]   # blancs après l'accroche et après « situation »
