@@ -28,8 +28,7 @@ function danger(t) {
 // Arrêt sur image quand il mange une poursuivante (pas de ralenti : refusé par l'utilisateur)
 const EFFETS = [];
 {
-  const m = S.events.find(e => e.type === 'mange');
-  if (m) EFFETS.push({ type: 'arret', s0: m.t, s1: m.t, gel: .28 });
+  for (const m of S.events.filter(e => e.type === 'mange')) EFFETS.push({ type: 'arret', s0: m.t, s1: m.t, gel: .28 });
   EFFETS.sort((a, b) => a.s0 - b.s0);
 }
 const NOEUDS = [[0, 0]];       // [temps vidéo, temps du jeu]
@@ -54,11 +53,13 @@ function versVideo(j) {
   }
   return j;
 }
+const CD = .7, tCompte = tD - 3 * CD;          // compte à rebours 3-2-1 juste avant le départ
+T.compte = tCompte;
 const TV = Object.fromEntries(Object.entries(T).map(([k, x]) => [k, versVideo(x)]));
 window.TIMELINE = TV;
 window.SIM = {
   tDepart: versVideo(tD), tOuvre: versVideo(tO), effets: EFFETS.map(e => ({ type: e.type, t: e.v0, fin: e.v1 })),
-  events: S.events.map(e => ({ ...e, t: e.type === 'mange' ? (EFFETS.find(x => x.type === 'arret')?.v0 ?? versVideo(e.t)) : versVideo(e.t) })),
+  events: S.events.map(e => ({ ...e, t: e.type === 'mange' ? (EFFETS.find(x => x.type === 'arret' && x.s0 === e.t)?.v0 ?? versVideo(e.t)) : versVideo(e.t) })),
 };
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -149,14 +150,14 @@ function camera(t) {
   const zf = { s: 1.75, x: px(prisonC[1]), y: py(prisonC[0] + 1.6) };
   const mix = (a, b, k) => ({ s: a.s + (b.s - a.s) * k, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
   let c;
-  if (t < tD) { const a = Math.max(.25, tD - 1.35); c = mix(zp, full, eio(prog(t, a, a + .75))); }
+  if (t < tD) { const a = Math.max(.25, tCompte - .85); c = mix(zp, full, eio(prog(t, a, a + .75))); }
   else if (t < T.zoom) c = full;
   else c = mix(full, zf, eio(prog(t, T.zoom, T.zoom + .8)));
   if (t >= tD && t < T.ouvre) {
     const F = frameA(t), hx = px(F.h.x), hy = py(F.h.y);
     let z = 0;
     for (const e of S.events) {
-      const a = { frole: .12, cle: .14, super: .18, mange: .2 }[e.type]; if (!a) continue;
+      const a = { frole: .12, cle: .14, super: .18, mange: .2, cadenas: .16 }[e.type]; if (!a) continue;
       const k = t - e.t; if (k > 0 && k < .9) z = Math.max(z, a * Math.min(1, k / .08) * Math.pow(1 - k / .9, 2));
     }
     const k = z / (1 + z);
@@ -170,7 +171,7 @@ function camera(t) {
 
 const etat = frameA;
 const ev = (type) => S.events.filter(e => e.type === type);
-const tCle = (ev('cle')[0] || {}).t ?? 1e9, tSuper = (ev('super')[0] || {}).t ?? 1e9;
+const dernier = (type, t) => { let x = -1e9; for (const e of S.events) if (e.type === type && e.t <= t) x = e.t; return x; };
 
 window.render = function (tv) {
   const t = versJeu(tv);
@@ -214,12 +215,15 @@ window.render = function (tv) {
     ctx.fillStyle = e.type === 'super' ? `rgba(255,140,220,${1 - k})` : `rgba(255,224,122,${1 - k})`;
     for (let i = 0; i < 5; i++) { const a = i * 1.2566 + e.r; const d = 10 + 40 * eo(k); ctx.beginPath(); ctx.arc(px(e.c) + Math.cos(a) * d, py(e.r) + Math.sin(a) * d, 4 * (1 - k) + 1, 0, 7); ctx.fill(); }
   }
-  // clé
-  if (t < tCle) {
-    const [r, c] = S.cle, b = Math.sin(t * 5) * 6;
+  // clés : une seule à la fois, la suivante apparaît quand la précédente est déposée
+  for (const K of S.cles) {
+    if (K.apparait === null || t < K.apparait || (K.prise !== null && t >= K.prise)) continue;
+    const pop = back(clamp((t - K.apparait) / .45)), b = Math.sin(t * 5) * 6;
     ctx.save(); ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 30 + 10 * Math.sin(t * 6);
     ctx.font = '58px "Noto Color Emoji"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.translate(px(c), py(r) + b); ctx.rotate(Math.sin(t * 3) * .2); ctx.fillText('🔑', 0, 0); ctx.restore();
+    ctx.translate(px(K.c), py(K.r) + b); ctx.rotate(Math.sin(t * 3) * .2); ctx.scale(pop, pop); ctx.fillText('🔑', 0, 0); ctx.restore();
+    const k = prog(t, K.apparait, K.apparait + .5);
+    if (K.apparait > 0 && k < 1) { ctx.strokeStyle = `rgba(255,224,122,${1 - k})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(px(K.c), py(K.r), 20 + 70 * eo(k), 0, 7); ctx.stroke(); }
   }
 
   // prisonnière
@@ -228,7 +232,7 @@ window.render = function (tv) {
   const blX = PX + PW / 2 + (sortie ? 0 : 0), blY0 = PY + PH / 2 + 4;
   const hx = F.h.x, hy = F.h.y;
   const blY = blY0 + (py(br + 1) - blY0) * sortie * 0.98, blXX = blX + (sortie ? -46 * sortie : 0);
-  const bob = Math.sin(t * 4) * 4 * (1 - sortie);
+  const bob = (Math.sin(t * 4) * 4 - 26 * Math.max(0, ...ev('cadenas').map(e => { const k = prog(t, e.t, e.t + .5); return k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; }))) * (1 - sortie);
   jeton(IMG.prisonniere, blXX, blY + bob, 150 - 54 * sortie, { ring: '#fff3b0', glow: '#ffd23f' });
   // barreaux (montent à l'ouverture)
   const up = eio(prog(t, T.barreaux, T.barreaux + .45));
@@ -242,13 +246,28 @@ window.render = function (tv) {
     ctx.fillStyle = gr; ctx.fillRect(x - 4, PY, 8, PH + CELL);
   }
   ctx.fillStyle = '#d8b24a'; ctx.fillRect(PX, PY + PH - 6, PW, 10); ctx.fillRect(PX, PY + PH + CELL - 12, PW, 10); ctx.fillRect(PX, PY + 4, PW, 10);
-  // cadenas
-  ctx.font = '44px "Noto Color Emoji"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(up > 0 || t > T.zoom + .3 ? '🔓' : '🔒', px(bc), py(br) + 8);
   ctx.restore();
+  // 3 cadenas sur la prison : chacun saute quand Jason rapporte une clé
+  const cad = ev('cadenas');
+  S.cles.forEach((K, i) => {
+    const x = PX + PW * (i + 1) / (S.cles.length + 1), y = PY + PH - 1;
+    const e = cad[i], k = e ? prog(t, e.t, e.t + .8) : 0;
+    if (k >= 1) return;
+    ctx.save(); ctx.font = '46px "Noto Color Emoji"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.globalAlpha = 1 - prog(k, .5, 1);
+    ctx.translate(x + (i - 1) * 30 * k, y - 50 * Math.sin(Math.min(k, .35) / .35 * Math.PI / 2) * (1 - k) + 160 * k * k);
+    ctx.rotate((i - 1 || 1) * k * 2.5); const sc = 1 + .4 * Math.sin(prog(k, 0, .2) * Math.PI); ctx.scale(sc, sc);
+    ctx.fillText(e && t >= e.t ? '🔓' : '🔒', 0, 0); ctx.restore();
+  });
+  // petits cœurs de Mandy à chaque cadenas
+  for (const e of cad) {
+    const k = t - e.t; if (k < 0 || k > 1.4) continue;
+    for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i - 2.5) * .45;
+      texte('❤️', PX + PW / 2 + Math.cos(a) * 110 * eo(k / 1.4), PY + PH / 2 + Math.sin(a) * 90 * eo(k / 1.4), { size: 30, sw: 0, font: 'SIZEpx "Noto Color Emoji"', shadow: false, alpha: 1 - k / 1.4 }); }
+  }
 
   // poursuivantes
-  const ringsG = ['#ff3b5c', '#ff8a2a'];
+  const ringsG = ['#ff3b5c', '#ff3b5c'];       // les deux brunes = Lucia → même couleur
   F.g.forEach((g, j) => {
     const x = px(g.x), y = py(g.y);
     if (t > T.ouvre + .45) return;                        // elles disparaissent quand la prison s'ouvre
@@ -268,7 +287,7 @@ window.render = function (tv) {
   const pulse = moving ? Math.abs(Math.sin(t * 14)) * .08 : 0;
   const hx2 = px(hx) + (sortie ? 46 * sortie : 0);
   const peurOn = F.g.some(g => g.mode === 'peur') && t < T.ouvre;
-  const grand = peurOn ? 1 + .18 * eo(prog(t, tSuper, tSuper + .25)) : 1;
+  const grand = peurOn ? 1 + .18 * eo(prog(t, dernier('super', t), dernier('super', t) + .25)) : 1;
   if (moving) for (let i = 4; i >= 1; i--) {         // traînée
     const P = etat(t - i * .035);
     jeton(IMG.heros, px(P.h.x), py(P.h.y), 92 * grand * (1 - i * .08), { ring: peurOn ? '#9fe8ff' : '#ffd23f', glow: 'transparent', alpha: .16 - i * .03, flip: F.h.dx < 0 });
@@ -289,7 +308,7 @@ window.render = function (tv) {
   }
   ctx.restore();
   // flash super-pastille
-  { const k = prog(t, tSuper, tSuper + .35); if (k > 0 && k < 1) { ctx.fillStyle = `rgba(255,170,230,${.45 * (1 - k)})`; ctx.fillRect(X0 - 8, Y0 - 8, MW + 16, MH + 16); } }
+  { const k = prog(t, dernier('super', t), dernier('super', t) + .35); if (k > 0 && k < 1) { ctx.fillStyle = `rgba(255,170,230,${.45 * (1 - k)})`; ctx.fillRect(X0 - 8, Y0 - 8, MW + 16, MH + 16); } }
   ctx.restore();
   {
     const d = t >= tD && t < T.ouvre ? danger(t) : 99, v = clamp((2.8 - d) / 2);
@@ -303,11 +322,22 @@ window.render = function (tv) {
   }
   // bord du cadre
   ctx.save(); ctx.strokeStyle = 'rgba(255,140,210,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(X0 - 8, Y0 - 8, MW + 16, MH + 16, 34); ctx.stroke(); ctx.restore();
+  // compte à rebours 3-2-1
+  for (let i = 0; i < 3; i++) {
+    const k = prog(t, tCompte + i * CD, tCompte + (i + 1) * CD); if (k <= 0 || k >= 1) continue;
+    const sc = .4 + .6 * back(clamp(k * 3.5)) + .25 * k, al = 1 - prog(k, .7, 1);
+    ctx.save(); ctx.globalAlpha = al; ctx.translate(540, Y0 + MH / 2); ctx.scale(sc, sc);
+    ctx.font = '230px "Press Start 2P"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round'; ctx.lineWidth = 26; ctx.strokeStyle = '#2a1350'; ctx.strokeText(String(3 - i), 8, 18);
+    ctx.shadowColor = '#ff3fa4'; ctx.shadowBlur = 40; ctx.fillStyle = '#fff'; ctx.fillText(String(3 - i), 8, 18); ctx.restore();
+  }
+  { const k = prog(t, tD, tD + .45); if (k > 0 && k < 1) {          // départ : onde de choc
+    ctx.save(); ctx.strokeStyle = `rgba(255,224,122,${1 - k})`; ctx.lineWidth = 14 * (1 - k) + 2; ctx.beginPath(); ctx.arc(540, Y0 + MH / 2, 80 + 520 * eo(k), 0, 7); ctx.stroke(); ctx.restore(); } }
   // score (façon borne d'arcade)
   ctx.save(); ctx.textBaseline = 'middle'; ctx.font = '30px "Press Start 2P"'; ctx.textAlign = 'right';
   ctx.fillStyle = '#ff9fd6'; ctx.shadowColor = '#ff3fa4'; ctx.shadowBlur = 14; ctx.fillText('SCORE', 530, Y0 - 62);
   ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(255,255,255,.6)';
-  const pop = Math.max(0, ...S.events.filter(e => e.type === 'mange' || e.type === 'super' || e.type === 'cle').map(e => 1 - prog(t, e.t, e.t + .3)).filter(v => v < 1));
+  const pop = Math.max(0, ...S.events.filter(e => e.type === 'mange' || e.type === 'super' || e.type === 'cle' || e.type === 'cadenas').map(e => 1 - prog(t, e.t, e.t + .3)).filter(v => v < 1));
   ctx.translate(560, Y0 - 62); ctx.scale(1 + .25 * pop, 1 + .25 * pop);
   ctx.font = '40px "Press Start 2P"'; ctx.fillText(String(F.score).padStart(5, '0'), 0, 2); ctx.restore();
 

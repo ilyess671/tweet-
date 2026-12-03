@@ -5,7 +5,7 @@ Usage :
   python3 moteur/labyrinthe/build.py NN            → sorties/labyrinthe-NN.mp4
   python3 moteur/labyrinthe/build.py NN --apercu   → sorties/apercus/labyrinthe-NN.png (8 images clés)
   python3 moteur/labyrinthe/build.py NN --regler   → cherche une poursuite spectaculaire (à recopier dans le bloc)
-  --sans-musique : seulement les bruitages.
+  Pas de musique (l'utilisateur ajoute la sienne à la publication) ; --musique : petite boucle chiptune.
 Voix (facultative) : `voix: voix-labyrinthe-NN.mp3` dans le bloc (fichier dans entrees/), jouée dès le début
 par-dessus le jeu (qui démarre tout de suite), la musique est baissée dessous.  --force : refait la vidéo même si elle existe.
 Niveaux : labyrinthes.yaml. Tous les sons sont synthétisés (libres de droits).
@@ -76,13 +76,17 @@ def musique(duree, t0, t1, tpeur, dpeur, bpm=138, tcle=None, bpm2=162):
     return out * fade
 
 
-def bande_son(info, sortie_wav, avec_musique=True, voix=None):
+def bande_son(info, sortie_wav, avec_musique=False, voix=None):
     T, ev = info['T'], info['events']
     tD = info['tDepart']; duree = T['duree']
     E = []; k = 0
     E.append((0.0, sfx.vine_boom(0.5)))                                  # coup d'entrée dès la 1re image
-    E.append((0.2, sfx.whoosh(0.7, 0.45)))                               # la caméra recule
-    E.append((tD - 0.05, sfx.chime([1046.5, 1318.5, 1568], step=0.05, vol=0.35, decay=0.25)))
+    tc = T.get('compte', tD - 2.1)
+    E.append((max(0.2, tc - 0.9), sfx.whoosh(0.7, 0.45)))               # la caméra recule
+    for i in range(3):                                                   # 3, 2, 1…
+        E.append((tc + i * 0.7, pluck(659.25, 0.22, 0.55)))
+    E.append((tD, pluck(1318.5, 0.35, 0.6)))                             # … partez !
+    E.append((tD, sfx.chime([1046.5, 1318.5, 1568], step=0.05, vol=0.35, decay=0.25)))
     for e in info.get('effets', []):
         if e['type'] == 'arret':                                       # arrêt sur image : impact
             E.append((e['t'], sfx.clac(0.8)))
@@ -95,6 +99,9 @@ def bande_son(info, sortie_wav, avec_musique=True, voix=None):
             tsuper = t
             E.append((t, sfx.chime([523.25, 659.25, 783.99, 1046.5, 1318.5], step=0.05, vol=0.45, decay=0.3)))
             E.append((t, sfx.riser(0.4, 0.3)))
+        elif e['type'] == 'cadenas':                                     # un cadenas saute
+            E.append((t, cadenas())); E.append((t + 0.12, sfx.chime([783.99, 1046.5, 1318.5, 1568], step=0.06, vol=0.45, decay=0.35)))
+            E.append((t + 0.1, sfx.sparkle(0.3)))
         elif e['type'] == 'cle':
             E.append((t, sfx.chime([1318.5, 1760, 2093], step=0.06, vol=0.45, decay=0.4))); E.append((t + 0.05, sfx.sparkle(0.3)))
         elif e['type'] == 'demitour':                                    # dérapage
@@ -110,32 +117,32 @@ def bande_son(info, sortie_wav, avec_musique=True, voix=None):
     E.append((T['coeur'], sfx.sparkle(0.35)))
     tmp = Path(str(sortie_wav) + '.bruitages.wav')
     sfx.mix(E, duree, str(tmp))
-    if not avec_musique:
-        tmp.rename(sortie_wav); return
-    tcle = next((e['t'] for e in ev if e['type'] == 'cle'), None)
-    m = musique(duree, 0, duree, tsuper, info.get('duree_peur', 6), tcle=tcle)
-    m = m / (np.abs(m).max() + 1e-9) * 0.9
-    tt = np.arange(len(m)) / SR
-    m *= np.clip((duree - tt) / 1.2, 0, 1)                              # fondu de fin
-    if voix:                                                            # musique baissée sous la voix
-        v0, v1 = voix['debut'], voix['debut'] + voix['duree']
-        bas = np.clip(np.minimum(tt - (v0 - 0.15), (v1 + 0.3) - tt) / 0.2, 0, 1)
-        m *= 1 - 0.6 * bas
-    tm = Path(str(sortie_wav) + '.musique.wav')
-    st = np.stack([m, m], 1)
-    import wave
-    with wave.open(str(tm), 'wb') as w:
-        w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((st * 32767).astype('<i2').tobytes())
-    entrees, filtre = ['-i', str(tmp), '-i', str(tm)], '[1:a]volume=-11dB[m];[0:a][m]'
-    n = 2
+    entrees, pistes, tm = ['-i', str(tmp)], ['[0:a]'], None
+    if avec_musique:
+        tcle = next((e['t'] for e in ev if e['type'] == 'cle'), None)
+        m = musique(duree, 0, duree, tsuper, info.get('duree_peur', 6), tcle=tcle)
+        m = m / (np.abs(m).max() + 1e-9) * 0.9
+        tt = np.arange(len(m)) / SR
+        m *= np.clip((duree - tt) / 1.2, 0, 1)                          # fondu de fin
+        if voix:                                                        # musique baissée sous la voix
+            v0, v1 = voix['debut'], voix['debut'] + voix['duree']
+            m *= 1 - 0.6 * np.clip(np.minimum(tt - (v0 - 0.15), (v1 + 0.3) - tt) / 0.2, 0, 1)
+        tm = Path(str(sortie_wav) + '.musique.wav')
+        import wave
+        with wave.open(str(tm), 'wb') as w:
+            w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
+            w.writeframes((np.stack([m, m], 1) * 32767).astype('<i2').tobytes())
+        entrees += ['-i', str(tm)]; pistes.append(f'[{len(pistes)}:a]volume=-11dB')
     if voix:
         ms = int(voix['debut'] * 1000)
         entrees += ['-i', str(voix['fichier'])]
-        filtre = f'[2:a]aresample={SR},adelay={ms}|{ms},volume={voix.get("volume_db", 2)}dB[v];' + filtre + '[v]'; n = 3
-    subprocess.run(['ffmpeg', '-y', '-v', 'error', *entrees, '-filter_complex',
-                    filtre + f'amix=inputs={n}:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11',
-                    '-ar', str(SR), str(sortie_wav)], check=True)
-    tmp.unlink(); tm.unlink()
+        pistes.append(f'[{len(pistes)}:a]aresample={SR},adelay={ms}|{ms},volume={voix.get("volume_db", 2)}dB')
+    noms = [f'[p{i}]' for i in range(len(pistes))]
+    filtre = ';'.join(f'{p}{n}' for p, n in zip(pistes, noms)) + ';' + ''.join(noms) + \
+        f'amix=inputs={len(pistes)}:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11'
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', *entrees, '-filter_complex', filtre, '-ar', str(SR), str(sortie_wav)], check=True)
+    tmp.unlink()
+    if tm: tm.unlink()
 
 
 def main():
@@ -184,7 +191,7 @@ def main():
     info = json.loads((work / 'jeu.json').read_text())
     info['duree_peur'] = (niv.get('poursuite') or {}).get('duree_peur', 6)
     print('sons…')
-    bande_son(info, work / 'son.wav', avec_musique='--sans-musique' not in sys.argv, voix=voix)
+    bande_son(info, work / 'son.wav', avec_musique='--musique' in sys.argv, voix=voix)
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(work / 'video_muette.mp4'), '-i', str(work / 'son.wav'),
                     '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', str(out)], check=True)
     print('→', out)

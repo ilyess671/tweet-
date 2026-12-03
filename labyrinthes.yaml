@@ -27,24 +27,27 @@ niveaux:
       - "#.##.#.#.#.##.#"
       - "#......P......#"
       - "#.#.#.#.#.#.#.#"
-      - "#.#...#.#...#.#"
+      - "#o#...#.#...#o#"
       - "#.###.#.#.###.#"
       - "#.....#.#.....#"
-      - "#.###.....###.#"
+      - "#.###..K..###.#"
       - "#...#.###.#...#"
       - "#.#.#.....#.#.#"
       - "#...#.#.#.#...#"
       - "#.#.#.#.#.#.#.#"
       - "#...#.....#...#"
       - "#.###.#.#.###.#"
-      - "#K............#"
+      - "#K...........K#"
       - "###############"
     # Étapes du héros : « cle », « prison », ou des cases [ligne, colonne] (0 = en haut à gauche).
     # Il y va tout seul en évitant les poursuivantes (demi-tours, détours, super-pastilles quand il est coincé).
-    depart: 0.9               # le héros démarre à 0,9 s (accroche TikTok : action tout de suite)
-    duree_partie: [15, 22]    # durée visée de la partie (secondes) pour --regler
-    gardes_possibles: [[20, 2], [21, 5], [18, 3], [22, 4]]   # où la gardienne peut commencer (près de la clé)
-    trajet: [cle, prison]
+    depart: 4.1               # zoom sur Mandy (0-1,2 s), la caméra recule, compte à rebours 3-2-1, Jason part
+    duree_partie: [42, 52]    # durée visée de la partie (secondes) pour --regler → vidéo de 50 s à 1 min
+    froles_min: 6
+    # 3 cadenas sur la prison : Jason rapporte les clés une par une (la suivante apparaît quand il a déposé la précédente)
+    cles: [[22, 1], [22, 13], [15, 7]]
+    trajet: [cle, prison, cle, prison, cle, prison]
+    gardes_possibles: [[20, 2], [21, 5], [18, 3], [22, 4]]   # où la gardienne peut commencer (près de la 1re clé)
     poursuite:
       vitesse_heros: 6         # cases par seconde
       anticipation: 6          # l'embusquée vise N cases devant le héros

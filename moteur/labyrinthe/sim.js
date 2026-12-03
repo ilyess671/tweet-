@@ -51,7 +51,9 @@
     const G = grille(N.labyrinthe), P = N.poursuite || {};
     const FPS = 120, SUB = 1, dt = 1 / (FPS * SUB);   // une image de simulation tous les 1/120 s (pour les ralentis)
     const rand = rng(P.graine || 1);
-    const start = G.find('P')[0], cle = G.find('K')[0], barreaux = G.find('=')[0];
+    const start = G.find('P')[0], barreaux = G.find('=')[0];
+    const cles = (N.cles || G.find('K')).map(c => ({ r: c[0], c: c[1], apparait: null, prise: null, livree: null }));
+    const cle = [cles[0].r, cles[0].c];
     const portePrison = [barreaux[0] + 1, barreaux[1]];
     const maison = G.find('G'), porteMaison = G.find('-')[0];
     const sortieMaison = [porteMaison[0] - 1, porteMaison[1]];
@@ -62,12 +64,16 @@
     }));
 
     // étapes du héros
-    const etapes = (N.trajet || ['cle', 'prison']).map(e => e === 'cle' ? cle : e === 'prison' ? portePrison : e);
+    // chaque « cle » vise la clé suivante (dans l'ordre de « cles ») ; chaque « prison » y dépose la clé (un cadenas saute)
+    let nCle = 0;
+    const etapes = (N.trajet || ['cle', 'prison']).map(e => e === 'cle' ? [cles[nCle].r, cles[nCle++].c] : e === 'prison' ? portePrison : e);
+    const nbCadenas = cles.length;
+    cles[0].apparait = 0;
     const distEtape = etapes.map(c => bfs(G, c, G.heros));
     const trajet = [start];                                   // cases réellement parcourues
 
     const vH = P.vitesse_heros || 5, tDepart = N.depart || 2.6;
-    const H = { from: start, to: start, p: 0, x: start[1], y: start[0], dir: [0, 0], cle: false, fini: false, etape: 0, dernierDemi: -9 };
+    const H = { from: start, to: start, p: 0, x: start[1], y: start[0], dir: [0, 0], cle: false, prises: 0, livrees: 0, fini: false, etape: 0, dernierDemi: -9 };
     const lahead = P.anticipation || 4;
     const poursuivantes = (P.poursuivantes || [{ sortie: 0.5 }, { sortie: 3 }]).map((o, j) => {
       const m = o.case || maison[Math.min(j * 2, maison.length - 1)];   // « case » : commence hors de la maison
@@ -78,7 +84,7 @@
     const ev = [], frames = [];
     let t = 0, tPeur = -1, tOuvre = null, combo = 0, score = 0, lastFrole = -9;
     const dureePeur = P.duree_peur || 6;
-    const finSim = N.duree_max || 40;
+    const finSim = N.duree_max || 80;
 
     // ---- choix du héros à chaque carrefour ----
     const prudence = P.prudence ?? 1, hesite = P.hesitation ?? 0.3;
@@ -166,13 +172,21 @@
                 }
               }
             }
-            if (r === cle[0] && c === cle[1] && !H.cle) { H.cle = true; ev.push({ t, type: 'cle', r, c }); }
+            const K = cles[H.prises];
+            if (K && K.apparait !== null && K.prise === null && r === K.r && c === K.c && !H.cle) {
+              H.cle = true; K.prise = t; H.prises++; score += 100; ev.push({ t, type: 'cle', r, c, n: H.prises });
+            }
             const but = etapes[H.etape];
             if (r === but[0] && c === but[1] && (etapes[H.etape] !== portePrison || H.cle)) {
               H.etape++;
+              if (etapes[H.etape - 1] === portePrison) {             // un cadenas saute
+                H.cle = false; cles[H.livrees].livree = t; H.livrees++; score += 500;
+                ev.push({ t, type: 'cadenas', n: H.livrees, reste: nbCadenas - H.livrees });
+                if (cles[H.livrees]) cles[H.livrees].apparait = t + 0.3;
+              }
               if (H.etape >= etapes.length) {
                 H.fini = true; H.p = 0; H.to = H.from;
-                if (H.cle) { tOuvre = t; ev.push({ t, type: 'ouvre', r, c }); }
+                if (H.livrees >= nbCadenas) { tOuvre = t; ev.push({ t, type: 'ouvre', r, c }); }
                 break;
               }
             }
@@ -243,7 +257,7 @@
     })();
     return {
       frames, fps: FPS, events: ev, trajet, tOuvre, tDepart, minDist,
-      pastilles: [...pastilles.values()], cle, barreaux, portePrison, W: G.W, H: G.H, grille: G.g,
+      pastilles: [...pastilles.values()], cle, cles, barreaux, portePrison, W: G.W, H: G.H, grille: G.g,
       prison: G.find('C'), maison,
     };
   }

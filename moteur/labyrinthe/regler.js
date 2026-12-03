@@ -8,7 +8,7 @@ const essais = Number(process.argv[3] || 3000);
 let s = 12345; const R = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 const pick = (a, b) => a + (b - a) * R();
 const round = (x, k = 2) => Math.round(x * 10 ** k) / 10 ** k;
-const FORTS = ['frole', 'demitour', 'cle', 'super', 'mange'];
+const FORTS = ['frole', 'demitour', 'cle', 'super', 'mange', 'cadenas'];
 
 function trouMax(r) {
   const f = [r.tDepart, ...r.events.filter(e => FORTS.includes(e.type)).map(e => e.t), r.tOuvre].sort((a, b) => a - b);
@@ -23,9 +23,11 @@ function note(r) {
   if (duree < dmin || duree > dmax) return -1;
   const froles = ev.filter(e => e.type === 'frole');
   if (froles.length < (N.froles_min ?? 3)) return -1;
-  let sc = Math.min(froles.length, 8) * 3 + Math.min(n('demitour'), 6) * 1 + Math.min(n('mange'), 1) * 3;
-  sc -= Math.max(0, n('demitour') - 10) * 1.5;                                  // pas d'hésitation sans fin
-  if (froles.some(f => r.tOuvre - f.t < 2.5)) sc += 5;                          // frayeur juste avant la prison
+  const long = duree / 15;                                                        // barème proportionnel à la durée
+  let sc = Math.min(froles.length, 8 * long) * 3 + Math.min(n('demitour'), 6 * long) + Math.min(n('mange'), 3) * 3;
+  sc -= Math.max(0, n('demitour') - 10 * long) * 1.5;                           // pas d'hésitation sans fin
+  for (const c of ev.filter(e => e.type === 'cadenas'))                         // frayeur juste avant chaque cadenas
+    if (froles.some(f => f.t < c.t && c.t - f.t < 2.5)) sc += 4;
   if (froles.length && froles[0].t - r.tDepart < 3) sc += 3;                     // danger tout de suite
   sc -= Math.max(0, trouMax(r) - 2.8) * 3;                                       // pas de temps mort
   sc += Math.max(0, 1 - Math.abs(r.minDist - 0.8)) * 2;                          // très près sans contact
