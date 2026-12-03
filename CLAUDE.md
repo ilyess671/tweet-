@@ -146,7 +146,7 @@ bleues et il peut les manger, puis il ouvre la prison où la blonde est derrièr
 fin GILY + S'abonner. Titre « Va-t-il la sauver ? 😳 », consigne en bas. ~22 s.
 - Niveaux : `labyrinthes.yaml` (labyrinthe en texte, trajet du héros par étapes, réglages de poursuite).
 - `python3 moteur/labyrinthe/build.py NN --apercu` → `sorties/apercus/labyrinthe-NN.png` ;
-  `build.py NN` → `sorties/labyrinthe-NN.mp4` (≈ 3 min) ; `--sans-musique` ; `--force`.
+  `build.py NN` → `sorties/labyrinthe-NN.mp4` (≈ 1 min) ; `--sans-musique` ; `--force`.
 - Les poursuivantes jouent toutes seules (plus court chemin) : après un changement de labyrinthe ou de
   trajet, `build.py NN --regler` cherche des réglages où il est frôlé sans être attrapé et mange une
   poursuivante ; recopier le bloc `poursuite` affiché.
