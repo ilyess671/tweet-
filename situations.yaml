@@ -224,3 +224,30 @@ videos:
     mascotte: expr                # le Moniteur : 8 expressions (assets/moniteur/expr/)
     voix: voix-08b.mp3            # v2 sans « Mesdames et messieurs » (v1 : voix-08.mp3)
     ajustements: {}
+
+  - numero: 9
+    titre_gameplay: "Règlement de comptes"
+    pause_a: 5.3                # Jason vise le flic, juste avant l'arrivée du camion
+    suite_segments: [[5.3, 13.8, 1.0], [6.0, 8.6, 0.4]]   # la scène puis replay ralenti du camion
+    revelation_segment: 1
+    revelation_a: 6.3           # le camion blindé percute tout le monde
+    situation: "Jason tente de tuer le flic."
+    surligne: [tuer, le, flic]
+    reponses:
+      A: "Il meurt"
+      B: "Ce fils de pute de jeu bugue"
+      C: "Le camion défend son maître"
+    bonne_reponse: B, C
+    mascotte: expr
+    credit: "clip téléchargé (ssstik) : créditer l'auteur d'origine"
+    script: |                   # proposition, en attente de validation (voix Corentin)
+      [excited] 99 % des gens n'arrivent pas à deviner la suite !
+      [dramatic] Dans cette situation… Jason tente de tuer le flic.
+      A : il meurt.
+      B : [furious] ce… FILS DE PUTE… de jeu bugue !
+      C : le camion défend son maître.
+      [excited] À toi de jouer ! T'as cinq secondes !
+      [whispers] Regarde bien…
+      [laughs] Réponse B et C ! Un camion blindé sort de nulle part et envoie Jason en orbite. Respect au camion.
+      [excited] Et toi, t'avais trouvé ? Abonne-toi pour la prochaine situation !
+    ajustements: {}
