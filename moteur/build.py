@@ -134,6 +134,8 @@ def reperes(stt, v, E=None):
         if not norm(tx) and acc and tx not in '.,!?…:;':
             acc[-1][0] += ('\u202f' if tx in '%?!' else '') + tx
         elif norm(tx):
+            if tx in ('6', '6.') and acc and norm(acc[-1][0]) == 'gta':
+                tx = 'VI'                          # « GTA 6 » → « GTA VI »
             acc.append([tx.rstrip('.,…'), w['start']])
     r['acc_t'] = [t for _, t in acc]
     r['_acc_txt'] = [x for x, _ in acc]
@@ -302,7 +304,9 @@ def minutage(v, R, reg, clip_len):
     suite_a = float(v.get('suite_depuis', pause_a))   # la suite peut reprendre plus loin dans l'extrait
     vit = float(v.get('suite_ralenti', 1.0))           # 0.5 = la suite est jouée au ralenti (×0,5)
     # segments joués à la suite : [début, fin, vitesse] dans l'extrait ; les suivants sont des « replays »
-    segs = [(float(a), float(b), float(sp)) for a, b, sp in v['suite_segments']] if v.get('suite_segments') \
+    # 4e valeur facultative d'un segment : zoom [x, y, largeur, hauteur] en fractions de l'image (replay zoomé)
+    crops = [(sg[3] if len(sg) > 3 else None) for sg in v.get('suite_segments') or [[0, 0, 1]]]
+    segs = [(float(sg[0]), float(sg[1]), float(sg[2])) for sg in v['suite_segments']] if v.get('suite_segments') \
         else [(suite_a, clip_len, vit)]
     durs = [(b - a) / sp for a, b, sp in segs]
     T['replays'] = [T['resume'] + sum(durs[:k]) for k in range(1, len(segs))]
@@ -325,7 +329,7 @@ def minutage(v, R, reg, clip_len):
             T[k] += float(d)
     suite_len = min(T['outro'][0] + 0.4 - T['resume'], sum(durs))  # en secondes de vidéo finale
     coupe = (R['fin_question'] + R['regarde']) / 2
-    return T, dict(O1=O1, O2=O2, intro_start=intro_start, tenue=tenue, pause_a=pause_a, suite_a=suite_a, vit=vit, segs=segs, suite_len=suite_len,
+    return T, dict(O1=O1, O2=O2, intro_start=intro_start, tenue=tenue, pause_a=pause_a, suite_a=suite_a, vit=vit, segs=segs, crops=crops, suite_len=suite_len,
                    coupe=coupe, duree=dur)
 
 
@@ -452,7 +456,7 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
     cfg['outWords'] = [[w, t + M['O2']] for w, t in zip(R['_out_txt'], R['out_t'])]
 
     # images du gameplay (intro, image figée, suite)
-    sig = f"{clip.stat().st_mtime}-{M['intro_start']}-{M['pause_a']}-{M['segs']}-{M['suite_len']:.2f}-{FORMATS.get(v.get('format'), {}).get('res')}-{M['tenue']:.2f}"
+    sig = f"{clip.stat().st_mtime}-{M['intro_start']}-{M['pause_a']}-{M['segs']}-{M['crops']}-{M['suite_len']:.2f}-{FORMATS.get(v.get('format'), {}).get('res')}-{M['tenue']:.2f}"
     ancien = (work / 'images.sig').read_text() if (work / 'images.sig').exists() else ''
     if ancien != sig:
         for d in ('intro', 'suite'):
@@ -471,9 +475,11 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
              '-vf', vf.replace('fps=30,', ''), '-q:v', '2', str(work / 'freeze.jpg')])
         n = 0
         for k, (sa, sb, sp) in enumerate(M['segs']):          # chaque segment, numérotation continue
+            cr = M['crops'][k] if k < len(M['crops']) else None
+            zoom = f"crop=iw*{cr[2]}:ih*{cr[3]}:iw*{cr[0]}:ih*{cr[1]}," if cr else ""
             tmp = work / f'seg{k}'; shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir()
             run(['ffmpeg', '-v', 'error', '-y', '-ss', str(sa), '-t', str(sb - sa), '-i', str(clip),   # -t côté entrée
-                 '-vf', f"setpts=PTS/{sp}," + vf, '-q:v', '3', str(tmp / '%04d.jpg')])
+                 '-vf', f"setpts=PTS/{sp}," + zoom + vf, '-q:v', '3', str(tmp / '%04d.jpg')])
             for f in sorted(tmp.glob('*.jpg')):
                 n += 1; f.rename(work / 'suite' / f'{n:04d}.jpg')
             shutil.rmtree(tmp)

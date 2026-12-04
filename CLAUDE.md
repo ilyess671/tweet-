@@ -100,6 +100,10 @@ fin « T'en as eu combien sur n ? » générées par compil.py. ~1 h de rendu po
 l'extrait, joués à la suite : le 1er normalement, les suivants sont des replays (flash, étiquette
 « ● Replay », son du jeu coupé, whoosh). `revelation_segment: 2` = la réponse tombe dans le 1er replay.
 L'utilisateur n'aime pas le ralenti sur toute la suite : préférer ce replay quand l'extrait est court.
+Zoom d'un segment : 4e valeur `[x, y, largeur, hauteur]` en fractions de l'image, ex. `[9.1, 11.3, 0.45, [0.3, 0.05, 0.4, 0.4]]`
+(replay zoomé sur un détail lointain). Si l'accroche vocale est plus longue que l'intro disponible, la 1re image est
+tenue (zoom lent) le temps nécessaire. Toujours regarder TOUT l'extrait : la vraie action peut être après (#8 : Jason
+tombe de la tour à 9,3-11 s, pas au début).
 
 ## Blancs dans la voix
 Si la voix enchaîne trop vite (ex. « B, C » d'affilée), insérer des blancs :
