@@ -19,14 +19,14 @@
   // ---------- pièces ----------
   const corps = `
     <path d="M24 300 Q36 232 108 220 L150 236 L192 220 Q264 232 276 300 Z" fill="${POLO}" stroke="${K}" stroke-width="3.5"/>
-    <path d="M206 228 Q262 240 272 300 L236 300 Q232 262 206 238 Z" fill="${POLOD}" opacity=".55"/>
-    <path d="M270 296 Q262 244 214 226" fill="none" stroke="${RIM}" stroke-width="4" opacity=".75" stroke-linecap="round"/>
+    <path d="M226 232 Q266 244 274 300 L250 300 Q246 266 226 240 Z" fill="${POLOD}" opacity=".55"/>
+    <path d="M276 300 Q272 252 232 230" fill="none" stroke="${RIM}" stroke-width="4" opacity=".75" stroke-linecap="round"/>
     <path d="M122 196 L178 196 L182 230 L150 244 L118 230 Z" fill="${SKD}" stroke="${K}" stroke-width="3"/>
     <path d="M106 220 L150 238 L126 266 L98 236 Z M194 220 L150 238 L174 266 L202 236 Z" fill="${POLO}" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>
     <path d="M124 232 L146 292 M176 232 L154 292" stroke="${K}" stroke-width="3.5"/>
     <rect x="140" y="286" width="20" height="14" rx="4" fill="#2b2b33" stroke="${K}" stroke-width="2"/>
-    <text x="170" y="268" font-family="Inter Tight,Arial Black,Arial" font-weight="900" font-size="12.5" fill="#1d1b3a" letter-spacing="-.3">AUTO-ÉCOLE</text>
-    <path d="M170 273 h68" stroke="#1d1b3a" stroke-width="2.5"/><path d="M175 278 h58" stroke="#c02a86" stroke-width="2.5"/>`;
+    <text x="166" y="266" font-family="Inter Tight,Arial Black,Arial" font-weight="900" font-size="12.5" fill="#1d1b3a" letter-spacing="-.3">AUTO-ÉCOLE</text>
+    <path d="M166 271 h66" stroke="#1d1b3a" stroke-width="2.5"/><path d="M171 276 h56" stroke="#c02a86" stroke-width="2.5"/>`;
 
   const tete = `
     <ellipse cx="96" cy="142" rx="10" ry="16" fill="${SK}" stroke="${K}" stroke-width="3"/>
