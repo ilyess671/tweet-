@@ -271,9 +271,9 @@ def voix_editee(voix, E, work):
 def minutage(v, R, reg, clip_len):
     pause_a = float(v['pause_a'])
     accroche_voix = R['dans'] - R['debut']             # durée de la phrase d'accroche (0 s s'il n'y en a pas)
-    besoin = max(reg['duree_intro'], accroche_voix + 0.25)
-    intro_start = max(0.0, pause_a - besoin)
-    tenue = max(0.0, besoin - pause_a) if accroche_voix > 0.5 else 0.0   # extrait trop court avant la pause : on tient la 1re image
+    besoin = max(reg['duree_intro'], R['dans'] + 0.15 if accroche_voix > 0.5 else 0)   # la voix démarre à 0 : il faut au moins jusqu'à « Dans »
+    intro_start = max(0.0, pause_a - besoin, float(v.get('intro_depuis', 0)))   # intro_depuis : ne pas montrer avant (ex. menu flou)
+    tenue = max(0.0, besoin - (pause_a - intro_start)) if accroche_voix > 0.5 else 0.0   # pas assez d'intro : on tient la 1re image
     pause = pause_a - intro_start + tenue
     O1 = pause + 0.05 - R['dans']            # « Dans cette situation » tombe sur la pause
     if O1 + R['debut'] < 0.1:                # extrait trop court avant la pause : l'accroche démarre à 0,1 s

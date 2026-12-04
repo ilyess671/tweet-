@@ -227,8 +227,8 @@ videos:
   - numero: 9
     titre_gameplay: "Règlement de comptes"
     pause_a: 5.3                # Jason vise le flic, juste avant l'arrivée du camion
-    suite_segments: [[5.3, 13.8, 1.0], [6.0, 8.6, 0.4]]   # la scène puis replay ralenti du camion
-    revelation_segment: 1
+    intro_depuis: 4.1           # après le menu des armes (flou)
+    suite_depuis: 5.3
     revelation_a: 6.3           # le camion blindé percute tout le monde
     situation: "Jason tente de tuer le flic."
     surligne: [tuer, le, flic]
@@ -238,7 +238,7 @@ videos:
       C: "Le camion défend son maître"
     bonne_reponse: B, C
     credit: "clip téléchargé (ssstik) : créditer l'auteur d'origine"
-    script: |                   # proposition, en attente de validation (voix Corentin)
+    script: |                   # validé (voix Corentin)
       [excited] 99 % des gens n'arrivent pas à deviner la suite !
       [dramatic] Dans cette situation… Jason tente de tuer le flic.
       A : il meurt.
