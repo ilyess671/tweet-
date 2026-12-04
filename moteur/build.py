@@ -536,6 +536,19 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
         memes.append((tv, S.SONS[nom]() if nom in S.SONS else S.charger(ENTREES / nom)))
     S.piste(memes, M['duree'], a('memes.wav'))
 
+    if v.get('mascotte'):   # mascotte qui parle : enveloppe de la voix (30 i/s) pour l'ouverture de la bouche
+        import wave as _w
+        import numpy as _np
+        with _w.open(a('voix_placee.wav')) as f:
+            sr, ch = f.getframerate(), f.getnchannels()
+            x = _np.frombuffer(f.readframes(f.getnframes()), '<i2').astype(float).reshape(-1, ch).mean(1) / 32768
+        n = int(sr / 30)
+        rms = _np.array([_np.sqrt(_np.mean(x[i:i + n] ** 2)) for i in range(0, len(x) - n, n)])
+        ref = _np.percentile(rms[rms > 1e-4], 90) if (rms > 1e-4).any() else 1
+        lv = _np.clip((rms / ref - 0.12) / 0.7, 0, 1)
+        conf['cfg']['mascotte'] = {'img': f"file://{ENTREES.parent / 'assets' / 'moniteur' / v['mascotte']}",
+                                   'levre': [round(float(z), 2) for z in lv]}
+        (work / 'config.json').write_text(json.dumps(conf, ensure_ascii=False, indent=1))
     print(f"#{num:02d} rendu de l'animation ({M['duree']:.1f} s)…")
     run(['node', str(MOTEUR / 'render.js'), str(work)])
     dr = int(T['resume'] * 1000)

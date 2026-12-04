@@ -221,5 +221,6 @@ videos:
       [whispers] Regarde bien…
       [annoyed] Réponse C ! [sighs] Sauter d'un avion sans parachute… bravo, Jason. Bravo.
       [excited] Et toi, t'avais trouvé ? Abonne-toi pour la prochaine situation !
+    mascotte: moniteur-gta.png    # test : le Moniteur (image de l'utilisateur) dans un rond
     voix: voix-08b.mp3            # v2 sans « Mesdames et messieurs » (v1 : voix-08.mp3)
     ajustements: {}

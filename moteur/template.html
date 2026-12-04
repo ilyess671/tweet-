@@ -107,6 +107,10 @@ body.nuit,.nuit #root{background:#07040f}
 #hcard .row3>div{flex:1;height:78px;border-radius:24px;background:#f7f5fa;border:2px solid #ece7f2;display:flex;align-items:center;justify-content:center;gap:14px;font:800 34px 'Inter Tight';color:#9a90a6}
 #hcard .row3 .sq{width:54px;height:54px;border-radius:16px;font-size:32px}
 .nuit #hcard{background:rgba(16,8,34,.80);border:2px solid rgba(255,79,168,.55)}.nuit #hcard .ht{color:#fff}
+#masc{position:absolute;left:36px;top:1625px;width:250px;height:250px;z-index:7;display:none}
+#masc .rd{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:#000;border:8px solid #fff;box-shadow:0 0 0 4px #ff2d55,0 18px 44px rgba(90,40,120,.35)}
+#masc .st{position:absolute;left:-250px;top:-3px;width:767px}#masc .st img{position:absolute;left:0;top:0;width:767px}
+#masc .mo{position:absolute;background:#3a0f18;border-radius:50%}
 #cible{position:absolute;z-index:3;pointer-events:none;border-radius:50%;border:9px solid #ff2d55;box-shadow:0 0 0 4px rgba(255,255,255,.9),0 0 30px rgba(255,45,85,.8)}
 #cible::after{content:"";position:absolute;inset:-26px;border-radius:50%;border:5px solid rgba(255,45,85,.55)}
 </style></head>
@@ -130,7 +134,7 @@ body.nuit,.nuit #root{background:#07040f}
   <div id="logo"><img id="logoimg"></div>
   <div class="after" id="after">Une nouvelle situation très vite 👀</div>
   <div id="hook"><span></span></div>
-  <div id="bigh"></div><div id="locks"></div><div id="hcard"></div>
+  <div id="bigh"></div><div id="locks"></div><div id="hcard"></div><div id="masc"></div>
   <div id="cta"><span>Réponds A, B ou C en commentaire 👇</span></div>
   <div id="ticks"></div><div id="spk"></div>
   <svg class="cursor" id="cursor" viewBox="0 0 24 24"><path d="M5 2l14 9-6 1.5 3.5 7-2.8 1.4-3.5-7L5 18z" fill="#111" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>
@@ -142,6 +146,11 @@ body.nuit,.nuit #root{background:#07040f}
 const CFG=window.CONFIG.cfg;
 const T=window.CONFIG.T;
 const REP=T.replays||[];
+const MASC=CFG.mascotte||null;
+if(MASC){const S=767/1672,poly=[[690,319],[770,318],[825,320],[880,318],[955,320],[945,380],[900,440],[825,460],[745,440],[700,380]].map(([x,y])=>`${x*S}px ${y*S}px`).join(',');
+  const m=document.getElementById('masc');m.style.display='block';
+  m.innerHTML=`<div class="rd"><div class="st"><img src="${MASC.img}"><div class="mo" id="mmo" style="left:${825*S-19}px;top:${318*S-2}px;width:38px;height:3px"></div>
+   <img id="mjaw" src="${MASC.img}" style="clip-path:polygon(${poly})"></div></div>`;}
 const THEME=window.CONFIG.theme||'pastel';
 const NUIT=THEME==='nuit';
 if(THEME!=='pastel')document.body.classList.add('nuit');            // interface sombre (verre sombre, texte blanc)
@@ -357,6 +366,19 @@ window.render=function(t){
       const pop=eoBack(prog(t,T.pause-1.1,T.pause-0.75));
       Object.assign(c.style,{left:(px-r)+'px',top:(py-r)+'px',width:2*r+'px',height:2*r+'px',opacity:vis,transform:`scale(${lerp(2.2,1,pop)})`});}
     else c.style.opacity=0;}
+  /* ----- mascotte : bouche sur la voix + réactions par le mouvement ----- */
+  if(MASC){const lv=MASC.levre[Math.min(MASC.levre.length-1,Math.max(0,Math.round(t*30)))]||0;
+    const d=lv*6;$('mmo').style.height=(3+d)+'px';$('mjaw').style.transform=`translateY(${d}px)`;
+    const sh=(a,b,amp)=>{const k=prog(t,a,b);return k>0&&k<1?Math.sin(t*70)*amp*(1-k):0};
+    let rot=Math.sin(t*1.6)*1.5, sc=1, dy=Math.sin(t*2.2)*3, dx=0;
+    dx+=sh(T.pause,T.pause+.5,10);                                         // sursaut à la pause
+    if(t>=T.rows[0]&&t<T.rowsEnd)rot+=-5*eoCubic(prog(t,T.rows[0],T.rows[0]+.3));          // il se penche sur les réponses
+    if(t>=T.pillStars&&t<T.resume){rot+=7*eoCubic(prog(t,T.pillStars,T.pillStars+.4));sc+=.06*prog(t,T.pillStars,T.resume);}  // il réfléchit
+    if(t>=T.resume&&t<T.reveal)sc+=.12*eoCubic(prog(t,T.resume,T.resume+.4));             // il regarde la suite
+    if(t>=T.reveal&&t<T.outro[0]){const k=prog(t,T.reveal,T.reveal+1.4);dx+=sh(T.reveal,T.reveal+.6,12);dy+=-Math.abs(Math.sin(t*14))*16*(1-k);rot+=-6*(1-k);sc+=.08*(1-k);}  // révélation
+    if(t>=T.outro[0])rot+=Math.sin(Math.PI*prog(t,T.click-.1,T.click+.3))*8;
+    const pin=CFG.court?1:eoBack(prog(t,0,.5));
+    $('masc').style.transform=`translate(${dx}px,${dy}px) rotate(${rot}deg) scale(${sc*pin})`;}
   /* ----- cursor ----- */
   const cu=eio(prog(t,T.click-0.6,T.click-0.1));const cur=$('cursor');cur.style.opacity=t>T.click-0.7&&t<T.click+0.9?1:0;
   cur.style.left=lerp(860,600,cu)+'px';cur.style.top=lerp(1300,930,cu)+'px';cur.style.transform=`scale(${press<0?.82:1})`;
