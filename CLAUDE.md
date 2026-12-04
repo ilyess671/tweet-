@@ -137,6 +137,7 @@ Tous les repères après un blanc sont décalés automatiquement (les repères f
   générer la voix lui-même : si `entrees/voix-NN.mp3` manque, `build.py` la génère depuis le champ `script`
   (modèle `eleven_v3`, `language_code: fr`, voix `voix_id` du bloc ou de `reglages`, défaut Victoria
   `O31r762Gb3WFygrEOGh0`). Toujours faire valider le script avant. Un script ≈ 500-600 caractères.
+  **Voix choisie par l'utilisateur : Corentin `IHngRooVccHyPqB4uQkG`** (défaut dans `reglages.voix_id`).
   Autres voix FR testées : Rachel `or4EV8aZq78KWcXw48wd`, Liam `EmZGlxI7QPvCEMOkFhB9`, Joseph `qBEOcMXNopS28FeaKF9t`.
 
 ## Style validé (ne pas changer sans demande)

@@ -10,6 +10,7 @@ reglages:                 # valeurs par défaut pour toutes les vidéos
   volume_voix_db: 2
   volume_bruitages_db: -4
   revelation_apres: 2.3   # « Réponse X » ~2,3 s après la reprise si revelation_a n'est pas donné
+  voix_id: IHngRooVccHyPqB4uQkG   # voix ElevenLabs par défaut : Corentin (choisie le 4 déc.)
 
 videos:
 
@@ -193,5 +194,5 @@ videos:
       [whispers] Regarde bien…
       [laughs] Réponse B ! Lucia voulait un truc frais… elle est servie.
       [warm] Et toi, t'avais trouvé ? Abonne-toi pour la prochaine situation !
-    ajustements:
-      coupes: [[3.7, 4.9], [6.15, 7.15]]   # blancs après l'accroche et après « situation »
+    voix: voix-07-corentin.mp3   # refaite avec Corentin (ancienne : voix-07.mp3, Victoria)
+    ajustements: {}

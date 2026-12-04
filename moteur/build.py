@@ -390,7 +390,7 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
     R = reperes(stt, v, E)
     voix = voix_editee(voix, E, work)            # la voix utilisée au mixage (blancs, coupes, vitesse)
     if seulement_reperes:
-        print(json.dumps({k: (round(x, 2) if isinstance(x, float) else [round(y, 2) for y in x]) for k, x in R.items()}, ensure_ascii=False, indent=1))
+        print(json.dumps({k: (round(x, 2) if isinstance(x, float) else [round(y, 2) if isinstance(y, float) else y for y in x]) for k, x in R.items()}, ensure_ascii=False, indent=1))
         return None
     T, M = minutage(v, R, reg, duree(clip))
     lettres = 'ABC'
@@ -538,7 +538,9 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
 
 def generer_voix(v, num, reg):
     """Génère entrees/voix-NN.mp3 depuis le champ `script` (ElevenLabs v3, offre Starter : voix de la bibliothèque OK)."""
-    out = ENTREES / f'voix-{num:02d}.mp3'
+    out = ENTREES / (v.get('voix') or f'voix-{num:02d}.mp3')   # ne jamais écraser un MP3 existant
+    if out.exists():
+        raise FileExistsError(f'{out} existe déjà : supprimer ou renommer avant de régénérer')
     texte = '\n'.join(l.strip() for l in v['script'].splitlines() if l.strip())
     body = json.dumps({'text': texte, 'model_id': 'eleven_v3', 'language_code': 'fr'})
     vid = v.get('voix_id', reg.get('voix_id', 'O31r762Gb3WFygrEOGh0'))    # Victoria par défaut
