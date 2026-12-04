@@ -109,7 +109,7 @@ body.nuit,.nuit #root{background:#07040f}
 .nuit #hcard{background:rgba(16,8,34,.80);border:2px solid rgba(255,79,168,.55)}.nuit #hcard .ht{color:#fff}
 #masc{position:absolute;left:36px;top:1625px;width:250px;height:250px;z-index:7;display:none}
 #masc .rd{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:#000;border:8px solid #fff;box-shadow:0 0 0 4px #ff2d55,0 18px 44px rgba(90,40,120,.35)}
-#masc .st{position:absolute;left:-250px;top:-3px;width:767px}#masc .st img{position:absolute;left:0;top:0;width:767px}
+#masc .ex{position:absolute;inset:0;opacity:0}#masc .ex img{position:absolute;inset:0;width:100%;height:100%}
 #masc .mo{position:absolute;background:#3a0f18;border-radius:50%}
 #cible{position:absolute;z-index:3;pointer-events:none;border-radius:50%;border:9px solid #ff2d55;box-shadow:0 0 0 4px rgba(255,255,255,.9),0 0 30px rgba(255,45,85,.8)}
 #cible::after{content:"";position:absolute;inset:-26px;border-radius:50%;border:5px solid rgba(255,45,85,.55)}
@@ -147,10 +147,14 @@ const CFG=window.CONFIG.cfg;
 const T=window.CONFIG.T;
 const REP=T.replays||[];
 const MASC=CFG.mascotte||null;
-if(MASC){const S=767/1672,poly=[[690,319],[770,318],[825,320],[880,318],[955,320],[945,380],[900,440],[825,460],[745,440],[700,380]].map(([x,y])=>`${x*S}px ${y*S}px`).join(',');
-  const m=document.getElementById('masc');m.style.display='block';
-  m.innerHTML=`<div class="rd"><div class="st"><img src="${MASC.img}"><div class="mo" id="mmo" style="left:${825*S-19}px;top:${318*S-2}px;width:38px;height:3px"></div>
-   <img id="mjaw" src="${MASC.img}" style="clip-path:polygon(${poly})"></div></div>`;}
+const MEXPR=['parle','note','suspicieux','reflechit','choque','desespere','rire','clin'];
+// bouche animée (coordonnées sur l'image 600×600) : [centre x, ligne des lèvres y, largeur]
+const MBOUCHE={parle:[300,292,88],note:[345,290,82],suspicieux:[340,290,82],clin:[318,298,82]};
+if(MASC){const m=document.getElementById('masc');m.style.display='block';const K=250/600-0.0;
+  m.innerHTML='<div class="rd">'+MEXPR.map(e=>{const b=MBOUCHE[e];let jaw='';
+    if(b){const [cx,y,w]=b.map(v=>v*K);const pts=[[cx-w/2,y],[cx+w/2,y],[cx+w/2-3,y+22],[cx,y+33],[cx-w/2+3,y+22]].map(([x,yy])=>`${x}px ${yy}px`).join(',');
+      jaw=`<div class="mo" id="mo_${e}" style="left:${cx-w*.32}px;top:${y-1}px;width:${w*.64}px;height:2px"></div><img id="jw_${e}" src="${MASC.dir}/${e}.png" style="clip-path:polygon(${pts})">`;}
+    return `<div class="ex" id="ex_${e}"><img src="${MASC.dir}/${e}.png">${jaw}</div>`}).join('')+'</div>';}
 const THEME=window.CONFIG.theme||'pastel';
 const NUIT=THEME==='nuit';
 if(THEME!=='pastel')document.body.classList.add('nuit');            // interface sombre (verre sombre, texte blanc)
@@ -368,17 +372,19 @@ window.render=function(t){
     else c.style.opacity=0;}
   /* ----- mascotte : bouche sur la voix + réactions par le mouvement ----- */
   if(MASC){const lv=MASC.levre[Math.min(MASC.levre.length-1,Math.max(0,Math.round(t*30)))]||0;
-    const d=lv*6;$('mmo').style.height=(3+d)+'px';$('mjaw').style.transform=`translateY(${d}px)`;
-    const sh=(a,b,amp)=>{const k=prog(t,a,b);return k>0&&k<1?Math.sin(t*70)*amp*(1-k):0};
-    let rot=Math.sin(t*1.6)*1.5, sc=1, dy=Math.sin(t*2.2)*3, dx=0;
-    dx+=sh(T.pause,T.pause+.5,10);                                         // sursaut à la pause
-    if(t>=T.rows[0]&&t<T.rowsEnd)rot+=-5*eoCubic(prog(t,T.rows[0],T.rows[0]+.3));          // il se penche sur les réponses
-    if(t>=T.pillStars&&t<T.resume){rot+=7*eoCubic(prog(t,T.pillStars,T.pillStars+.4));sc+=.06*prog(t,T.pillStars,T.resume);}  // il réfléchit
-    if(t>=T.resume&&t<T.reveal)sc+=.12*eoCubic(prog(t,T.resume,T.resume+.4));             // il regarde la suite
-    if(t>=T.reveal&&t<T.outro[0]){const k=prog(t,T.reveal,T.reveal+1.4);dx+=sh(T.reveal,T.reveal+.6,12);dy+=-Math.abs(Math.sin(t*14))*16*(1-k);rot+=-6*(1-k);sc+=.08*(1-k);}  // révélation
-    if(t>=T.outro[0])rot+=Math.sin(Math.PI*prog(t,T.click-.1,T.click+.3))*8;
+    // expression selon le moment de la vidéo
+    const ex=t<T.rows[0]-0.1?'parle':t<T.rowsEnd?'note':t<T.pillStars?'suspicieux':t<T.resume?'reflechit':t<T.reveal?'choque'
+      :t<T.reveal+1.6?'rire':t<T.outro[0]?'desespere':t<T.click-0.6?'parle':'clin';
+    if(MASC._e!==ex){MASC._p=MASC._e;MASC._e=ex;MASC._t=t;}
+    const k=prog(t,MASC._t||0,(MASC._t||0)+0.14);
+    MEXPR.forEach(e=>{$('ex_'+e).style.opacity=e===ex?k:(e===MASC._p?1-k:0);});
+    if(MBOUCHE[ex]){const d=lv*3.2;$('mo_'+ex).style.height=(2+d)+'px';$('jw_'+ex).style.transform=`translateY(${d}px)`;}
+    const pop=1+0.08*Math.sin(Math.PI*prog(t,MASC._t||0,(MASC._t||0)+0.3));     // petit rebond à chaque changement
+    const sh=(a,b,amp)=>{const q=prog(t,a,b);return q>0&&q<1?Math.sin(t*70)*amp*(1-q):0};
+    const dx=sh(T.pause,T.pause+.45,8)+sh(T.reveal,T.reveal+.5,8), dy=Math.sin(t*2.2)*3;
+    const rot=Math.sin(t*1.6)*1.2+(ex==='rire'?Math.sin(t*16)*2.5:0);
     const pin=CFG.court?1:eoBack(prog(t,0,.5));
-    $('masc').style.transform=`translate(${dx}px,${dy}px) rotate(${rot}deg) scale(${sc*pin})`;}
+    $('masc').style.transform=`translate(${dx}px,${dy}px) rotate(${rot}deg) scale(${pop*pin})`;}
   /* ----- cursor ----- */
   const cu=eio(prog(t,T.click-0.6,T.click-0.1));const cur=$('cursor');cur.style.opacity=t>T.click-0.7&&t<T.click+0.9?1:0;
   cur.style.left=lerp(860,600,cu)+'px';cur.style.top=lerp(1300,930,cu)+'px';cur.style.transform=`scale(${press<0?.82:1})`;

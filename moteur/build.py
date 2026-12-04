@@ -546,7 +546,7 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
         rms = _np.array([_np.sqrt(_np.mean(x[i:i + n] ** 2)) for i in range(0, len(x) - n, n)])
         ref = _np.percentile(rms[rms > 1e-4], 90) if (rms > 1e-4).any() else 1
         lv = _np.clip((rms / ref - 0.12) / 0.7, 0, 1)
-        conf['cfg']['mascotte'] = {'img': f"file://{ENTREES.parent / 'assets' / 'moniteur' / v['mascotte']}",
+        conf['cfg']['mascotte'] = {'dir': f"file://{ENTREES.parent / 'assets' / 'moniteur' / v['mascotte']}",
                                    'levre': [round(float(z), 2) for z in lv]}
         (work / 'config.json').write_text(json.dumps(conf, ensure_ascii=False, indent=1))
     print(f"#{num:02d} rendu de l'animation ({M['duree']:.1f} s)…")

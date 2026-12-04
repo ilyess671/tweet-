@@ -88,12 +88,14 @@ Variante `--format=dynamique` (test, 4 déc.) = `accroche` + voix à vitesse nor
 transitions ×0,55, timer ×0,7, petit zoom « punch » sur le gameplay à chaque réponse. L'utilisateur trouvait
 les vidéos « trop lentes, trop posées » (mais la version `court` à voix ×1,1 « hyper rapide »).
 
-## Mascotte « Le Moniteur » (test, 5 déc.)
-`mascotte: moniteur-gta.png` dans un bloc (image de l'utilisateur dans `assets/moniteur/`, style écran de chargement GTA) :
-rond en bas à gauche, mâchoire animée sur l'enveloppe de la voix, réactions par le mouvement seulement.
-**L'utilisateur refuse les émojis/effets ajoutés** : il veut que le visage change (comme la mascotte de Studio Rosco).
-Pour de vraies expressions dans ce style, il faut des images générées par IA (son outil, ou une clé Google AI Studio
-pour que Claude les génère). Le dessin vectoriel de Claude (`moniteur2.js`, cartoon plat) ne lui convient pas.
+## Mascotte « Le Moniteur » (validée en test, 5 déc.)
+`mascotte: expr` dans un bloc → rond en bas à gauche avec les 8 expressions de `assets/moniteur/expr/`
+(parle, note, suspicieux, reflechit, choque, desespere, rire, clin), découpées de la planche fournie par
+l'utilisateur (`assets/moniteur/planche-expressions.png`, style écran de chargement GTA, générée par son IA).
+Enchaînement : parle (accroche/situation) → note (A/B/C) → suspicieux (« À toi de jouer ») → reflechit (timer)
+→ choque (la suite) → rire (révélation, 1,6 s) → desespere → parle (fin) → clin (« Abonne-toi »).
+Fondu 0,14 s + rebond à chaque changement ; mâchoire animée sur la voix pour parle/note/suspicieux/clin
+(`MBOUCHE` dans template.html). **Pas d'émojis ni d'effets ajoutés** (refusé). Ancien dessin vectoriel refusé.
 
 ## Vidéo YouTube horizontale (compilation, prototype)
 `python3 moteur/compil.py 1-7` → `sorties/compil-1-2-3-4-5-6-7.mp4` (1920×1080) + `…-chapitres.txt`.
