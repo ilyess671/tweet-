@@ -84,6 +84,13 @@ Accroche enregistrée à part (réutilisable d'une vidéo à l'autre) : `accroch
 dessous. La pause doit tomber après (sinon augmenter `duree_intro`). Sans voix : `accroche_phrase:` (rythme fixe).
 Fichiers d'accroche disponibles : `accroche-vrai-joueur.mp3` (« T'es un vrai joueur de GTA VI si tu devines la suite », 3,2 s).
 
+## Vidéo YouTube horizontale (compilation, prototype)
+`python3 moteur/compil.py 1-7` → `sorties/compil-1-2-3-4-5-6-7.mp4` (1920×1080) + `…-chapitres.txt`.
+Chaque situation : `build.py N --format=horizontal --compil=i/n` (modèle `moteur/horiz.html`, même style pastel,
+gameplay en grand puis à gauche + panneau situation/réponses à droite, 6 étoiles, réponse après chaque situation),
+phrase d'accroche retirée de la voix, coupée avant « Et toi, t'avais trouvé ? ». Cartes intro / « Situation i/n » /
+fin « T'en as eu combien sur n ? » générées par compil.py. ~1 h de rendu pour 7 situations.
+
 ## Replay façon télé (extraits trop courts)
 `suite_segments: [[4.0, 6.83, 1.0], [4.6, 6.83, 0.4], [5.0, 6.2, 0.2]]` = [début, fin, vitesse] dans
 l'extrait, joués à la suite : le 1er normalement, les suivants sont des replays (flash, étiquette
