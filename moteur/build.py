@@ -37,6 +37,9 @@ FORMATS = {
     # debut + gameplay en grand au début, phrase d'accroche, zoom sur l'image figée, appel aux commentaires plus tôt
     'accroche': dict(pause=2.5, voix=1.0, blanc_max=None, timer=1.0, fin=1.5, garder_phrases=True, accroche=True),
     # test : style « motion design » (pub d'app), modèle séparé moteur/kinetic.html
+    # vidéo YouTube horizontale (compilation) : 1920×1080, sans la phrase d'accroche (voir moteur/compil.py)
+    'horizontal': dict(pause=5.0, voix=1.0, blanc_max=None, timer=1.0, fin=1.5, garder_phrases=True,
+                       template='horiz.html', size=(1920, 1080), res=(1920, 1080), sans_accroche=True),
     'kinetique': dict(pause=2.5, voix=1.0, blanc_max=None, timer=1.0, fin=1.5, garder_phrases=True, accroche=True,
                       template='kinetic.html'),
 }
@@ -206,6 +209,11 @@ def edition(v, stt):
     court = F is not None
     ins = sorted((float(a), float(b)) for a, b in adj.get('silences') or [])
     cuts = [(float(a), float(b)) for a, b in (adj.get('coupes') or []) + ((adj.get('coupes_court') or []) if court and not F.get('garder_phrases') else [])]
+    if court and F.get('sans_accroche'):         # retire la phrase d'accroche (tout ce qui précède « Dans cette situation »)
+        ws = [w for w in stt['words'] if w.get('type') == 'word' and norm(w['text'])]
+        isit = next((i for i, w in enumerate(ws) if 'situation' in norm(w['text'])), None)
+        if isit is not None and isit >= 2 and norm(ws[isit - 2]['text']) == 'dans' and isit > 2:
+            cuts.append((0.0, ws[isit - 2]['start'] - 0.12))
     if (court and F.get('blanc_max')) or adj.get('compacter'):
         toks = [w for w in stt['words'] if w.get('type') != 'spacing']
         for p, q in zip(toks, toks[1:]):
@@ -390,6 +398,7 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
            'answers': [reponse(rep[k]) for k in lettres],
            'good': [lettres.index(x) for x in re.findall(r'[ABC]', str(v['bonne_reponse']).upper())],  # « B » ou « B, C »
            'court': v.get('format') in FORMATS,
+           'compil': v.get('_compil'),
            'accroche': FORMATS.get(v.get('format'), {}).get('accroche', False),
            'hook': v.get('accroche_texte', 'Personne ne devine la suite 👀')}
     acc_voix = None
@@ -424,16 +433,18 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
             'theme': v.get('theme', reg.get('theme', 'pastel'))}   # 'pastel' ou 'nuit' (Vice City Night)
     conf['template'] = FORMATS.get(v.get('format'), {}).get('template', 'template.html')
     conf['workdir'] = str(work)
+    conf['size'] = FORMATS.get(v.get('format'), {}).get('size', (1080, 1920))
     cfg['revWords'] = [[w, t + M['O2']] for w, t in zip(R['_rev_txt'], R['rev_t'])]
     cfg['outWords'] = [[w, t + M['O2']] for w, t in zip(R['_out_txt'], R['out_t'])]
 
     # images du gameplay (intro, image figée, suite)
-    sig = f"{clip.stat().st_mtime}-{M['intro_start']}-{M['pause_a']}-{M['segs']}-{M['suite_len']:.2f}"
+    sig = f"{clip.stat().st_mtime}-{M['intro_start']}-{M['pause_a']}-{M['segs']}-{M['suite_len']:.2f}-{FORMATS.get(v.get('format'), {}).get('res')}"
     ancien = (work / 'images.sig').read_text() if (work / 'images.sig').exists() else ''
     if ancien != sig:
         for d in ('intro', 'suite'):
             shutil.rmtree(work / d, ignore_errors=True); (work / d).mkdir()
-        vf = 'fps=30,scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720'
+        rw, rh = FORMATS.get(v.get('format'), {}).get('res', (1280, 720))
+        vf = f'fps=30,scale={rw}:{rh}:force_original_aspect_ratio=increase,crop={rw}:{rh}'
         run(['ffmpeg', '-v', 'error', '-y', '-ss', str(M['intro_start']), '-i', str(clip), '-t', str(T['pause']),
              '-vf', vf, '-q:v', '3', str(work / 'intro' / '%04d.jpg')])
         run(['ffmpeg', '-v', 'error', '-y', '-ss', str(M['pause_a']), '-i', str(clip), '-frames:v', '1',
@@ -536,6 +547,9 @@ def main():
         if n not in par_num:
             print(f'#{n:02d} absente de situations.yaml, je saute.'); continue
         var = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--format=')), None)
+        cp = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--compil=')), None)   # « 2/7 » (compilation)
+        if cp:
+            par_num[n] = {**par_num[n], '_compil': [int(x) for x in cp.split('/')]}
         construire(par_num[n], reg, force='--force' in sys.argv, apercu='--apercu' in sys.argv,
                    seulement_reperes='--reperes' in sys.argv, variante=var)
 

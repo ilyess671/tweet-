@@ -21,7 +21,8 @@ const { spawn } = require('child_process');
   };
 
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
+  const [VW, VH] = conf.size || [1080, 1920];
+  const page = await browser.newPage({ viewport: { width: VW, height: VH } });
   await page.addInitScript(c => { window.CONFIG = c; }, conf);
   await page.goto('file://' + path.join(__dirname, conf.template || 'template.html'));
   await page.evaluate(() => document.fonts.ready);
