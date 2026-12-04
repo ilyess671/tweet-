@@ -88,7 +88,7 @@ Variante `--format=dynamique` (test, 4 déc.) = `accroche` + voix à vitesse nor
 transitions ×0,55, timer ×0,7, petit zoom « punch » sur le gameplay à chaque réponse. L'utilisateur trouvait
 les vidéos « trop lentes, trop posées » (mais la version `court` à voix ×1,1 « hyper rapide »).
 
-## Mascotte « Le Moniteur » (validée en test, 5 déc.)
+## Mascotte « Le Moniteur » (MISE DE CÔTÉ par l'utilisateur, 5 déc. : ne pas l'ajouter aux vidéos sans demande)
 `mascotte: expr` dans un bloc → rond en bas à gauche avec les 8 expressions de `assets/moniteur/expr/`
 (parle, note, suspicieux, reflechit, choque, desespere, rire, clin), découpées de la planche fournie par
 l'utilisateur (`assets/moniteur/planche-expressions.png`, style écran de chargement GTA, générée par son IA).

@@ -238,7 +238,6 @@ videos:
       B: "Ce fils de pute de jeu bugue"
       C: "Le camion défend son maître"
     bonne_reponse: B, C
-    mascotte: expr
     credit: "clip téléchargé (ssstik) : créditer l'auteur d'origine"
     script: |                   # proposition, en attente de validation (voix Corentin)
       [excited] 99 % des gens n'arrivent pas à deviner la suite !
