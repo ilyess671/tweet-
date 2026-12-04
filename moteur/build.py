@@ -377,7 +377,12 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
     work = CACHE / f'{num:02d}{suf}'
     base.mkdir(parents=True, exist_ok=True); work.mkdir(parents=True, exist_ok=True)
     clip = trouve_fichier(num, ['video', 'gameplay'], {'.mov', '.mp4', '.mkv', '.webm'}, v.get('gameplay'))
-    voix = trouve_fichier(num, ['voix', 'voice', 'audio'], {'.mp3', '.wav', '.m4a'}, v.get('voix'))
+    try:
+        voix = trouve_fichier(num, ['voix', 'voice', 'audio'], {'.mp3', '.wav', '.m4a'}, v.get('voix'))
+    except FileNotFoundError:
+        if not v.get('script'):
+            raise
+        voix = generer_voix(v, num, reg)          # pas de MP3 fourni : voix générée avec ElevenLabs depuis le script
     print(f'#{num:02d} gameplay={clip.name} voix={voix.name}')
 
     stt = transcrire(voix, base)
@@ -528,6 +533,22 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
          "[vo][fx][g][s][m]amix=inputs=5:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]",
          '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-shortest', str(out)])
     print(f'#{num:02d} terminé : {out}')
+    return out
+
+
+def generer_voix(v, num, reg):
+    """Génère entrees/voix-NN.mp3 depuis le champ `script` (ElevenLabs v3, offre Starter : voix de la bibliothèque OK)."""
+    out = ENTREES / f'voix-{num:02d}.mp3'
+    texte = '\n'.join(l.strip() for l in v['script'].splitlines() if l.strip())
+    body = json.dumps({'text': texte, 'model_id': 'eleven_v3', 'language_code': 'fr'})
+    vid = v.get('voix_id', reg.get('voix_id', 'O31r762Gb3WFygrEOGh0'))    # Victoria par défaut
+    code = run(['curl', '-s', '-o', str(out), '-w', '%{http_code}', '-X', 'POST',
+                f'https://api.elevenlabs.io/v1/text-to-speech/{vid}?output_format=mp3_44100_128',
+                '-H', 'Content-Type: application/json', '-H', 'xi-api-key: proxy-injected', '--data-binary', body])
+    if code.strip() != '200':
+        msg = out.read_text(errors='ignore')[:300]; out.unlink(missing_ok=True)
+        raise RuntimeError(f'Génération de la voix refusée (HTTP {code}) : {msg}')
+    print(f'#{num:02d} voix générée : {out.name} ({duree(out):.1f} s, {len(texte)} caractères)')
     return out
 
 

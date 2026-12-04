@@ -133,9 +133,11 @@ Tous les repères après un blanc sont décalés automatiquement (les repères f
 ## ElevenLabs
 - La clé est un secret réseau de l'environnement cloud « tweet- » pour `api.elevenlabs.io` : le proxy
   l'injecte. Envoyer `xi-api-key: proxy-injected`. Ne jamais demander la clé dans le chat.
-- Offre gratuite : la synthèse avec les voix de la bibliothèque (Victoria…) est refusée par l'API,
-  d'où les MP3 générés par l'utilisateur sur le site. La transcription (speech-to-text) fonctionne.
-- L'offre gratuite n'autorise pas l'usage commercial : le rappeler si la chaîne est monétisée.
+- **Depuis le 4 déc. : offre Starter payée** (≈ 30 000 caractères/mois, usage commercial autorisé). Claude peut
+  générer la voix lui-même : si `entrees/voix-NN.mp3` manque, `build.py` la génère depuis le champ `script`
+  (modèle `eleven_v3`, `language_code: fr`, voix `voix_id` du bloc ou de `reglages`, défaut Victoria
+  `O31r762Gb3WFygrEOGh0`). Toujours faire valider le script avant. Un script ≈ 500-600 caractères.
+  Autres voix FR testées : Rachel `or4EV8aZq78KWcXw48wd`, Liam `EmZGlxI7QPvCEMOkFhB9`, Joseph `qBEOcMXNopS28FeaKF9t`.
 
 ## Style validé (ne pas changer sans demande)
 Fond pastel (rose, lilas, menthe) qui bouge lentement ; titre en haut qui change en flou mot à mot ;
