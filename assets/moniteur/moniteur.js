@@ -2,7 +2,7 @@
 // moniteur(expr, bouche) renvoie un <svg>. expr : neutre, suspicieux, reflechit, note, choque, rire, facepalm, clin.
 // bouche : 0 = fermée … 1 = grande ouverte (pour la synchro avec la voix).
 (function (g) {
-  const SK = '#f4c49c', SKD = '#e0a77c', HAIR = '#5a3a26', CAP = '#ff2d55', CAPD = '#d81b45', POLO = '#2a7bff', POLOD = '#1d5fd1', INK = '#2a1a12';
+  const SK = '#e9b48a', SKD = '#cf9466', HAIR = '#4a2c1c', CAP = '#ff2d55', CAPD = '#d81b45', POLO = '#16b8b0', POLOD = '#0f8f89', INK = '#2a1a12';
 
   function yeux(e) {
     const L = 122, R = 178, Y = 150;
@@ -80,14 +80,28 @@
       default: return '';
     }
   }
+  g.moniteurFond = `<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><defs>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1055"/><stop offset=".45" stop-color="#b8237f"/><stop offset=".75" stop-color="#ff6a4d"/><stop offset="1" stop-color="#ffb04a"/></linearGradient></defs>
+    <rect width="300" height="300" fill="url(#sun)"/><circle cx="150" cy="190" r="70" fill="#ffd25a" opacity=".85"/>
+    <g fill="#2b0f45" opacity=".9"><rect x="0" y="205" width="300" height="95"/>
+    <path d="M30 300 C34 240 40 200 58 170 l6 2 C50 204 44 244 40 300z"/><g transform="translate(60 170)"><path d="M0 0 q-40 -10 -62 16 q34 -12 62 -16z"/><path d="M0 0 q-20 -30 -56 -30 q32 10 56 30z"/><path d="M0 0 q8 -34 40 -44 q-24 22 -40 44z"/><path d="M0 0 q36 -12 64 6 q-34 -4 -64 -6z"/></g>
+    <path d="M270 300 C266 250 262 214 246 190 l-6 2 C254 218 258 254 262 300z"/><g transform="translate(244 190)"><path d="M0 0 q40 -10 62 16 q-34 -12 -62 -16z"/><path d="M0 0 q20 -30 56 -30 q-32 10 -56 30z"/><path d="M0 0 q-8 -34 -40 -44 q24 22 40 44z"/><path d="M0 0 q-36 -12 -64 6 q34 -4 64 -6z"/></g></g>
+    <g stroke="#ff5fa2" stroke-width="2" opacity=".6"><path d="M0 220h300M0 236h300M0 254h300"/></g></svg>`;
   g.moniteur = function (e = 'neutre', o = 0) {
     return `<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
-  <!-- corps : polo + col + sifflet -->
-  <path d="M48 300 q6 -66 102 -74 q96 8 102 74 z" fill="${POLO}" stroke="${INK}" stroke-width="3.5"/>
-  <path d="M120 228 l30 24 l30 -24" fill="#fff" stroke="${INK}" stroke-width="3"/>
-  <path d="M130 236 q20 40 22 60" fill="none" stroke="#ff2d55" stroke-width="4"/>
-  <g transform="translate(152 290)"><rect x="-14" y="-10" width="28" height="16" rx="6" fill="#c9cfd6" stroke="${INK}" stroke-width="2.5"/></g>
-  <rect x="188" y="246" width="34" height="22" rx="4" fill="#fff" stroke="${INK}" stroke-width="2.5"/><text x="205" y="262" text-anchor="middle" font-family="Inter Tight,Arial" font-weight="900" font-size="13" fill="#ff2d55">AUTO</text>
+  <!-- corps : chemise hawaïenne + col ouvert + chaîne en or + sifflet doré -->
+  <defs><clipPath id="chem"><path d="M48 300 q6 -66 102 -74 q96 8 102 74 z"/></clipPath></defs>
+  <path d="M48 300 q6 -66 102 -74 q96 8 102 74 z" fill="${POLO}"/>
+  <g clip-path="url(#chem)">
+    <g fill="#ffd23f" stroke="${INK}" stroke-width="1.5"><circle cx="78" cy="272" r="7"/><circle cx="222" cy="262" r="7"/><circle cx="110" cy="296" r="6"/><circle cx="196" cy="294" r="6"/></g>
+    <g fill="#ff5fa2"><circle cx="72" cy="268" r="3.5"/><circle cx="84" cy="276" r="3.5"/><circle cx="228" cy="258" r="3.5"/><circle cx="216" cy="268" r="3.5"/></g>
+    <g fill="#0b6e69"><path d="M96 250 q14 -8 26 4 q-14 2 -26 -4z"/><path d="M230 290 q-12 -14 -28 -6 q14 8 28 6z"/><path d="M60 296 q6 -16 22 -16 q-6 12 -22 16z"/><path d="M200 238 q10 -10 24 -4 q-12 6 -24 4z"/></g>
+  </g>
+  <path d="M48 300 q6 -66 102 -74 q96 8 102 74 z" fill="none" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M126 230 l24 36 l24 -36" fill="${SK}" stroke="${INK}" stroke-width="3"/>
+  <path d="M112 228 l16 30 l22 -24 z M188 228 l-16 30 l-22 -24 z" fill="${POLOD}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M132 236 q18 28 36 0" fill="none" stroke="#f5c542" stroke-width="5" stroke-dasharray="5 3"/>
+  <g transform="translate(150 266)"><rect x="-12" y="-6" width="24" height="13" rx="6" fill="#f5c542" stroke="${INK}" stroke-width="2.5"/><circle cx="-6" cy="0" r="2.5" fill="${INK}"/></g>
   <!-- tête -->
   <rect x="134" y="200" width="32" height="34" fill="${SK}" stroke="${INK}" stroke-width="3"/>
   <ellipse cx="82" cy="160" rx="13" ry="18" fill="${SK}" stroke="${INK}" stroke-width="3.5"/><ellipse cx="218" cy="160" rx="13" ry="18" fill="${SK}" stroke="${INK}" stroke-width="3.5"/>
@@ -100,6 +114,10 @@
   <path d="M80 116 q70 -14 150 2 q22 4 30 14 q-90 -8 -180 -2 z" fill="${CAPD}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
   <path d="M142 66 l-12 22 h12 l-6 18 l18 -26 h-12 l6 -14 z" fill="#fff" stroke="${INK}" stroke-width="2"/>
   <circle cx="150" cy="56" r="6" fill="${CAPD}" stroke="${INK}" stroke-width="3"/>
+  <!-- lunettes aviateur posées sur la casquette -->
+  <g transform="translate(150 104)"><path d="M-46 -6 h92" stroke="#f5c542" stroke-width="3"/>
+    <path d="M-44 -8 q0 20 20 20 q18 0 20 -18 z" fill="#3b2a5a" stroke="#f5c542" stroke-width="3.5"/><path d="M44 -8 q0 20 -20 20 q-18 0 -20 -18 z" fill="#3b2a5a" stroke="#f5c542" stroke-width="3.5"/>
+    <path d="M-36 -4 l10 8 M32 -4 l-8 7" stroke="#ff8fd0" stroke-width="3" stroke-linecap="round" opacity=".8"/></g>
   ${bras(e)}${extra(e)}
 </svg>`;
   };
