@@ -239,7 +239,7 @@ videos:
     bonne_reponse: B, C
     credit: "clip téléchargé (ssstik) : créditer l'auteur d'origine"
     script: |                   # validé (voix Corentin)
-      [excited] 99 % des gens n'arrivent pas à deviner la suite !
+      [excited] T'es un vrai joueur de GTA VI si tu devines ce qui va se passer !
       [dramatic] Dans cette situation… Jason tente de tuer le flic.
       A : il meurt.
       B : [furious] ce… FILS DE PUTE… de jeu bugue !
