@@ -245,6 +245,8 @@ window.render=function(t){
   const intro=CFG.court?1:eoBack(prog(t,0,.55));
   const rest=1-eio(prog(t,T.move[0],T.move[1]));
   const thump=Math.sin(Math.PI*prog(t,T.pause,T.pause+.25))*0.04+Math.sin(Math.PI*prog(t,T.resume,T.resume+.25))*0.025;
+  // rythme vif : petit zoom « punch » sur le gameplay à chaque réponse et à la révélation
+  const punchV=CFG.vif?[...T.rows,T.headPlay,T.reveal].reduce((m,x)=>m+Math.sin(Math.PI*prog(t,x-0.02,x+0.22))*0.03,0):0;
   const press=(t>T.click-0.05&&t<T.click+0.1)?-0.06:0;
   const sc=lerp(.85,1,intro)*(1+g.bump+thump+press);
   const ry=-6*rest-12*g.tilt*(t<T.outro[0]?1:.4), rx=4*rest+6*g.tilt, rz=-1.2*rest;
@@ -254,7 +256,7 @@ window.render=function(t){
   const im=$('gimg');const frozen=t>=T.pause&&t<T.resume;
   const punch=t<T.pause?0:(t<T.resume?eoCubic(prog(t,T.pause,T.pause+.3)):1-eoCubic(prog(t,T.resume,T.resume+.35)));
   const kb=CFG.accroche&&t>=T.pause&&t<T.resume?0.12*eoCubic(prog(t,T.pause,T.resume)):0;   // zoom lent sur l'image figée
-  im.style.transform=`scale(${1+0.06*punch+kb})`;
+  im.style.transform=`scale(${1+0.06*punch+kb+punchV*1.5})`;
   im.style.filter=frozen?`saturate(${lerp(1,.75,punch)}) contrast(1.06)`:'none';
   const imo=1-prog(t,T.outro[0],T.outro[0]+.2);im.style.opacity=imo;im.style.filter+=imo<1?` blur(${(1-imo)*14}px)`:'';
   $('gflash').style.opacity=t<T.pause?0:.95*(1-eoCubic(prog(t,T.pause,T.pause+.35)))+(t>=T.resume?.6*(1-eoCubic(prog(t,T.resume,T.resume+.25))):0)+REP.reduce((m,x)=>m+(t>=x?.8*(1-eoCubic(prog(t,x,x+.3))):0),0);

@@ -84,6 +84,10 @@ Accroche enregistrée à part (réutilisable d'une vidéo à l'autre) : `accroch
 dessous. La pause doit tomber après (sinon augmenter `duree_intro`). Sans voix : `accroche_phrase:` (rythme fixe).
 Fichiers d'accroche disponibles : `accroche-vrai-joueur.mp3` (« T'es un vrai joueur de GTA VI si tu devines la suite », 3,2 s).
 
+Variante `--format=dynamique` (test, 4 déc.) = `accroche` + voix à vitesse normale mais blancs > 0,6 s → 0,3 s,
+transitions ×0,55, timer ×0,7, petit zoom « punch » sur le gameplay à chaque réponse. L'utilisateur trouvait
+les vidéos « trop lentes, trop posées » (mais la version `court` à voix ×1,1 « hyper rapide »).
+
 ## Vidéo YouTube horizontale (compilation, prototype)
 `python3 moteur/compil.py 1-7` → `sorties/compil-1-2-3-4-5-6-7.mp4` (1920×1080) + `…-chapitres.txt`.
 Chaque situation : `build.py N --format=horizontal --compil=i/n` (modèle `moteur/horiz.html`, même style pastel,
