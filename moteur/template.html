@@ -256,7 +256,8 @@ window.render=function(t){
   const im=$('gimg');const frozen=t>=T.pause&&t<T.resume;
   const punch=t<T.pause?0:(t<T.resume?eoCubic(prog(t,T.pause,T.pause+.3)):1-eoCubic(prog(t,T.resume,T.resume+.35)));
   const kb=CFG.accroche&&t>=T.pause&&t<T.resume?0.12*eoCubic(prog(t,T.pause,T.resume)):0;   // zoom lent sur l'image figée
-  im.style.transform=`scale(${1+0.06*punch+kb+punchV*1.5})`;
+  const tz=CFG.tenue&&t<T.pause?0.12*eoCubic(prog(t,0,T.pause)):(CFG.tenue&&t<T.resume?0.12:0);   // zoom lent pendant l'image tenue
+  im.style.transform=`scale(${1+0.06*punch+kb+punchV*1.5+tz})`;
   im.style.filter=frozen?`saturate(${lerp(1,.75,punch)}) contrast(1.06)`:'none';
   const imo=1-prog(t,T.outro[0],T.outro[0]+.2);im.style.opacity=imo;im.style.filter+=imo<1?` blur(${(1-imo)*14}px)`:'';
   $('gflash').style.opacity=t<T.pause?0:.95*(1-eoCubic(prog(t,T.pause,T.pause+.35)))+(t>=T.resume?.6*(1-eoCubic(prog(t,T.resume,T.resume+.25))):0)+REP.reduce((m,x)=>m+(t>=x?.8*(1-eoCubic(prog(t,x,x+.3))):0),0);

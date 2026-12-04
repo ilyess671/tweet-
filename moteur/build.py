@@ -128,7 +128,9 @@ def reperes(stt, v, E=None):
     for w in stt['words']:
         if w.get('type') != 'word' or w['start'] >= W[i_dans]['start'] - 1e-6:
             continue
-        tx = w['text'].strip()
+        tx = w['text'].strip().strip('«»"“”')
+        if not tx:
+            continue
         if not norm(tx) and acc and tx not in '.,!?…:;':
             acc[-1][0] += ('\u202f' if tx in '%?!' else '') + tx
         elif norm(tx):
@@ -267,8 +269,10 @@ def voix_editee(voix, E, work):
 def minutage(v, R, reg, clip_len):
     pause_a = float(v['pause_a'])
     accroche_voix = R['dans'] - R['debut']             # durée de la phrase d'accroche (0 s s'il n'y en a pas)
-    intro_start = max(0.0, pause_a - max(reg['duree_intro'], accroche_voix + 0.25))
-    pause = pause_a - intro_start
+    besoin = max(reg['duree_intro'], accroche_voix + 0.25)
+    intro_start = max(0.0, pause_a - besoin)
+    tenue = max(0.0, besoin - pause_a) if accroche_voix > 0.5 else 0.0   # extrait trop court avant la pause : on tient la 1re image
+    pause = pause_a - intro_start + tenue
     O1 = pause + 0.05 - R['dans']            # « Dans cette situation » tombe sur la pause
     if O1 + R['debut'] < 0.1:                # extrait trop court avant la pause : l'accroche démarre à 0,1 s
         O1 = 0.1 - R['debut']
@@ -321,7 +325,7 @@ def minutage(v, R, reg, clip_len):
             T[k] += float(d)
     suite_len = min(T['outro'][0] + 0.4 - T['resume'], sum(durs))  # en secondes de vidéo finale
     coupe = (R['fin_question'] + R['regarde']) / 2
-    return T, dict(O1=O1, O2=O2, intro_start=intro_start, pause_a=pause_a, suite_a=suite_a, vit=vit, segs=segs, suite_len=suite_len,
+    return T, dict(O1=O1, O2=O2, intro_start=intro_start, tenue=tenue, pause_a=pause_a, suite_a=suite_a, vit=vit, segs=segs, suite_len=suite_len,
                    coupe=coupe, duree=dur)
 
 
@@ -448,15 +452,21 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
     cfg['outWords'] = [[w, t + M['O2']] for w, t in zip(R['_out_txt'], R['out_t'])]
 
     # images du gameplay (intro, image figée, suite)
-    sig = f"{clip.stat().st_mtime}-{M['intro_start']}-{M['pause_a']}-{M['segs']}-{M['suite_len']:.2f}-{FORMATS.get(v.get('format'), {}).get('res')}"
+    sig = f"{clip.stat().st_mtime}-{M['intro_start']}-{M['pause_a']}-{M['segs']}-{M['suite_len']:.2f}-{FORMATS.get(v.get('format'), {}).get('res')}-{M['tenue']:.2f}"
     ancien = (work / 'images.sig').read_text() if (work / 'images.sig').exists() else ''
     if ancien != sig:
         for d in ('intro', 'suite'):
             shutil.rmtree(work / d, ignore_errors=True); (work / d).mkdir()
         rw, rh = FORMATS.get(v.get('format'), {}).get('res', (1280, 720))
         vf = f'fps=30,scale={rw}:{rh}:force_original_aspect_ratio=increase,crop={rw}:{rh}'
-        run(['ffmpeg', '-v', 'error', '-y', '-ss', str(M['intro_start']), '-i', str(clip), '-t', str(T['pause']),
+        run(['ffmpeg', '-v', 'error', '-y', '-ss', str(M['intro_start']), '-i', str(clip), '-t', str(T['pause'] - M['tenue']),
              '-vf', vf, '-q:v', '3', str(work / 'intro' / '%04d.jpg')])
+        if M['tenue'] > 0:                         # tient la 1re image pendant la phrase d'accroche
+            fr = sorted((work / 'intro').glob('*.jpg')); k = int(round(M['tenue'] * 30))
+            for f in reversed(fr):
+                f.rename(work / 'intro' / f'{int(f.stem) + k:04d}.jpg')
+            for x in range(1, k + 1):
+                shutil.copy(work / 'intro' / f'{k + 1:04d}.jpg', work / 'intro' / f'{x:04d}.jpg')
         run(['ffmpeg', '-v', 'error', '-y', '-ss', str(M['pause_a']), '-i', str(clip), '-frames:v', '1',
              '-vf', vf.replace('fps=30,', ''), '-q:v', '2', str(work / 'freeze.jpg')])
         n = 0
@@ -469,6 +479,7 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
             shutil.rmtree(tmp)
         (work / 'images.sig').write_text(sig)
     conf['images'] = {'intro': len(list((work / 'intro').glob('*.jpg'))), 'suite': len(list((work / 'suite').glob('*.jpg')))}
+    conf['cfg']['tenue'] = M['tenue']
     (work / 'config.json').write_text(json.dumps(conf, ensure_ascii=False, indent=1))
 
     if apercu:
@@ -484,8 +495,9 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
 
     # son : intro du jeu, suite du jeu, voix en 2 morceaux, bruitages
     a = lambda n: str(work / n)
-    run(['ffmpeg', '-v', 'error', '-y', '-ss', str(M['intro_start']), '-i', str(clip), '-t', str(T['pause']), '-vn',
-         '-ac', '2', '-ar', '48000', '-af', f"afade=t=out:st={max(0, T['pause'] - 0.03):.3f}:d=0.03", a('jeu_intro.wav')])
+    dt = int(M['tenue'] * 1000)
+    run(['ffmpeg', '-v', 'error', '-y', '-ss', str(M['intro_start']), '-i', str(clip), '-t', str(T['pause'] - M['tenue']), '-vn',
+         '-ac', '2', '-ar', '48000', '-af', f"adelay={dt}|{dt},afade=t=out:st={max(0, T['pause'] - 0.03):.3f}:d=0.03", a('jeu_intro.wav')])
     # son du jeu pendant la suite : 1er segment (au besoin ralenti), silence pendant les replays
     parts = []
     for k, (sa, sb, sp) in enumerate(M['segs']):

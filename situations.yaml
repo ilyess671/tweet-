@@ -196,3 +196,29 @@ videos:
       [warm] Et toi, t'avais trouvé ? Abonne-toi pour la prochaine situation !
     voix: voix-07-corentin.mp3   # refaite avec Corentin (ancienne : voix-07.mp3, Victoria)
     ajustements: {}
+
+  - numero: 8
+    titre_gameplay: "Saut en parachute"
+    pause_a: 0.25               # Lucia plane, Jason tombe juste avant de s'écraser (image tenue pendant l'accroche)
+    suite_segments: [[0.25, 4.6, 1.0], [0.0, 1.8, 0.4], [0.35, 1.3, 0.25]]   # chute, replay, super ralenti
+    revelation_segment: 2
+    revelation_a: 0.55          # Jason s'écrase au sol
+    situation: "Jason et Lucia sautent en parachute."
+    surligne: [parachute]
+    reponses:
+      A: "Jason n'avait pas de parachute"
+      B: "L'atterrissage digne d'un film"
+      C: "Ce trou du cul de Jason n'avait pas de parachute"
+    bonne_reponse: C
+    credit: "clip téléchargé (ssstik) : créditer l'auteur d'origine"
+    script: |                   # style présentateur télé (voix Corentin)
+      [excited] Mesdames et messieurs, t'es un vrai joueur de GTA VI si tu devines ce qui va se passer !
+      [dramatic] Dans cette situation… Jason et Lucia sautent en parachute.
+      A : Jason n'avait pas de parachute.
+      B : l'atterrissage digne d'un film.
+      C : [annoyed] ce trou du cul de Jason… n'avait PAS… de parachute !
+      [excited] À toi de jouer ! T'as cinq secondes !
+      [whispers] Regarde bien…
+      [annoyed] Réponse C ! [sighs] Sauter d'un avion sans parachute… bravo, Jason. Bravo.
+      [excited] Et toi, t'avais trouvé ? Abonne-toi pour la prochaine situation !
+    ajustements: {}
