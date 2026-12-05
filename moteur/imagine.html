@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+/* Série « IMAGINE » : gameplay en grand, le mot IMAGINE qui claque en haut à chaque fois, compteur ×1 ×2 ×3. */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#0b0614;font-family:'Inter Tight',Inter,sans-serif}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden}
+#bg{position:absolute;left:-80px;top:-80px;width:1240px;height:2080px;object-fit:cover;filter:blur(40px) brightness(.45) saturate(1.3)}
+#tint{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,45,149,.18),rgba(11,6,20,.0) 30%,rgba(11,6,20,.0) 70%,rgba(123,44,255,.25))}
+#box{position:absolute;left:0;top:470px;width:1080px;height:940px;overflow:hidden;box-shadow:0 0 0 6px #fff,0 30px 80px rgba(0,0,0,.6)}
+#fg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#flash{position:absolute;inset:0;background:#fff;opacity:0}
+#mot{position:absolute;left:0;right:0;top:120px;height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:5}
+#mot .l1{font:900 168px/0.95 'Inter Tight';letter-spacing:-6px;color:#fff;-webkit-text-stroke:14px #12081f;paint-order:stroke fill;text-shadow:0 10px 0 #12081f,0 0 50px rgba(255,79,216,.75)}
+#mot .l2{margin-top:6px;font:900 104px/1 'Inter Tight';letter-spacing:-3px;color:#ffd23f;-webkit-text-stroke:12px #12081f;paint-order:stroke fill;text-shadow:0 8px 0 #12081f}
+#mot.rouge .l1{color:#ff2d55;text-shadow:0 10px 0 #12081f,0 0 60px rgba(255,45,85,.9)}
+#mot.chute .l1{font-size:104px;color:#ff2d55;letter-spacing:-4px}
+#bas{position:absolute;left:0;right:0;top:1470px;text-align:center;z-index:5}
+#pill{display:inline-flex;align-items:center;gap:18px;background:#fff;border-radius:999px;padding:16px 40px;box-shadow:0 14px 40px rgba(0,0,0,.4);
+  font:900 54px 'Inter Tight';letter-spacing:-1.5px;color:#12081f}
+#pill b{color:#ff2d55}
+#dots{margin-top:28px;display:flex;justify-content:center;gap:18px}
+#dots i{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.25);border:3px solid rgba(255,255,255,.6)}
+#dots i.on{background:#ff2d55;border-color:#fff;box-shadow:0 0 20px rgba(255,45,85,.9)}
+#serie{margin-top:34px;font:800 34px 'Inter Tight';color:rgba(255,255,255,.75);letter-spacing:1px}
+#serie span{color:#ff4fd8}
+</style></head>
+<body><div id="root">
+  <img id="bg"><div id="tint"></div>
+  <div id="box"><img id="fg"><div id="flash"></div></div>
+  <div id="mot"><div class="l1" id="l1"></div><div class="l2" id="l2"></div></div>
+  <div id="bas"><div id="pill">IMAGINE <b id="cnt">×1</b></div><div id="dots"><i id="d0"></i><i id="d1"></i><i id="d2"></i></div>
+    <div id="serie">Code de <span>GTA VI</span> · GILY</div></div>
+</div>
+<script>
+const C=window.CONFIG;const $=id=>document.getElementById(id);
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,k)=>a+(b-a)*k,prog=(t,a,b)=>clamp((t-a)/(b-a));
+const eoBack=x=>{if(x<=0)return 0;const c1=2.2,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const eoC=x=>1-Math.pow(1-clamp(x),3);
+// C.mots : [[t, l1, l2, style]], C.beats : [t1,t2,t3], C.zoom : [[t0,t1,z0,z1]], C.chocs : [t]
+window.render=function(t){
+  let m=null;C.mots.forEach(x=>{if(t>=x[0]-0.02)m=x});
+  const M=$('mot');
+  if(m){$('l1').textContent=m[1];$('l2').textContent=m[2]||'';M.className=m[3]||'';
+    const q=prog(t,m[0]-0.02,m[0]+0.22);const big=m[3]==='rouge'||m[3]==='chute';
+    const sh=q<1?(1-q)*(big?26:14):0;
+    M.style.opacity=Math.min(1,q*4);
+    M.style.transform=`translate(${Math.sin(t*90)*sh}px,${Math.cos(t*71)*sh*.6}px) scale(${lerp(big?2.6:2.0,1,eoBack(q))}) rotate(${lerp(-6,-2,eoC(q))}deg)`;}
+  else M.style.opacity=0;
+  // compteur
+  let k=0;C.beats.forEach((b,i)=>{if(t>=b-0.02)k=i+1});
+  $('cnt').textContent='×'+Math.max(1,k);
+  for(let i=0;i<3;i++)$('d'+i).className=i<k?'on':'';
+  const pk=C.beats.reduce((a,b)=>a+(t>=b&&t<b+.3?Math.sin(Math.PI*prog(t,b,b+.3)):0),0);
+  $('pill').style.transform=`scale(${1+0.12*pk})`;
+  // zoom lent sur le gameplay + secousse aux chocs
+  let z=1;C.zoom.forEach(([a,b,z0,z1])=>{if(t>=a&&t<b)z=lerp(z0,z1,prog(t,a,b))});
+  const ch=C.chocs.reduce((a,c)=>a+(t>=c&&t<c+.45?(1-prog(t,c,c+.45)):0),0);
+  $('box').style.transform=`translate(${Math.sin(t*83)*ch*18}px,${Math.cos(t*67)*ch*12}px) rotate(${Math.sin(t*41)*ch*1.2}deg)`;
+  $('fg').style.transform=`scale(${z+0.05*ch})`;
+  $('flash').style.opacity=C.chocs.reduce((a,c)=>a+(t>=c?0.85*(1-eoC(prog(t,c,c+.3))):0),0)+C.beats.reduce((a,b)=>a+(t>=b?0.5*(1-eoC(prog(t,b,b+.25))):0),0);
+};
+</script></body></html>

@@ -249,3 +249,19 @@ videos:
       [laughs] Réponse B et C ! Un camion blindé sort de nulle part et envoie Jason en orbite. Respect au camion.
       [excited] Et toi, t'avais trouvé ? Abonne-toi pour la prochaine situation !
     ajustements: {}
+
+# ============================================================================
+#  Série « IMAGINE » (prototype) : python3 moteur/imagine.py <nom>
+# ============================================================================
+imagines:
+  - nom: imagine-01
+    clip: video-08.mov
+    voix: voix-imagine-01.mp3     # Corentin, script ci-dessous
+    temps:                        # gameplay de chaque temps : [début, fin, vitesse, (zoom)] ou [tenir, t]
+      - [[tenir, 0.0], [0.0, 0.45, 0.25]]              # 1 : le parachute (image tenue puis ralenti)
+      - [[0.45, 4.6, 0.75]]                             # 2 : l'atterrissage raté
+      - [[8.6, 11.5, 1.0], [9.1, 11.3, 0.45, [0.3, 0.05, 0.4, 0.4]]]   # 3 : Jason tombe de la tour + replay zoomé
+    script: |
+      [calm] Imagine… tu prends ton parachute et tu sautes d'un avion. Imagine juste.
+      [annoyed] Et maintenant imagine… tu déclenches ton parachute… et tu rates ton atterrissage. Wesh… imagine juste.
+      [shouting] ET MAINTENANT… IMAGINE JUSTE… [furious] ton connard de mec… il saute de l'avion… il a PAS de parachute. [exasperated] Wesh, imagine juste… quel fils de pute.

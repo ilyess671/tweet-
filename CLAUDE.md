@@ -97,6 +97,15 @@ Enchaînement : parle (accroche/situation) → note (A/B/C) → suspicieux (« �
 Fondu 0,14 s + rebond à chaque changement ; mâchoire animée sur la voix pour parle/note/suspicieux/clin
 (`MBOUCHE` dans template.html). **Pas d'émojis ni d'effets ajoutés** (refusé). Ancien dessin vectoriel refusé.
 
+## Série « IMAGINE » (prototype, 5 déc.)
+`python3 moteur/imagine.py imagine-01` → `sorties/imagine-01.mp4` (bloc `imagines:` de situations.yaml, modèle
+`moteur/imagine.html`). Script en 3 temps « Imagine… imagine juste / Et maintenant imagine… / ET MAINTENANT IMAGINE
+JUSTE… » + chute (« quel fils de pute »). Gameplay en grand (fond = même image floutée), le mot IMAGINE claque en
+haut à chaque « imagine » (3e crié = rouge), compteur ×1 ×2 ×3, vine boom à chaque IMAGINE, gros boum à la chute.
+`temps:` = segments de chaque temps ([début, fin, vitesse, zoom] ou [tenir, t]), étirés/coupés à la durée de la voix.
+Idée de l'utilisateur ; vision YouTube : séries Code de GTA VI (quiz) + IMAGINE + Moniteur réagit (split screen,
+plus tard) + compilation horizontale hebdo.
+
 ## Vidéo YouTube horizontale (compilation, prototype)
 `python3 moteur/compil.py 1-7` → `sorties/compil-1-2-3-4-5-6-7.mp4` (1920×1080) + `…-chapitres.txt`.
 Chaque situation : `build.py N --format=horizontal --compil=i/n` (modèle `moteur/horiz.html`, même style pastel,
