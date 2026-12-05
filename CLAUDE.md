@@ -103,6 +103,9 @@ Fondu 0,14 s + rebond à chaque changement ; mâchoire animée sur la voix pour 
 JUSTE… » + chute (« quel fils de pute »). Gameplay en grand (fond = même image floutée), le mot IMAGINE claque en
 haut à chaque « imagine » (3e crié = rouge), compteur ×1 ×2 ×3, vine boom à chaque IMAGINE, gros boum à la chute.
 `temps:` = segments de chaque temps ([début, fin, vitesse, zoom] ou [tenir, t]), étirés/coupés à la durée de la voix.
+**Version demandée (5 déc.) : `vertical: true`** = gameplay recadré 9:16 plein écran, **aucun texte** (ni IMAGINE,
+ni compteur, ni bandeau) ; restent flashs, secousses, zooms et bruitages. Bande centrée (`centre_x`, défaut 0,5) ;
+le zoom d'un segment [x, y, l, h] garde la hauteur h et se centre sur la zone. Ancienne version : `sorties/imagine-01-v1.mp4`.
 Idée de l'utilisateur ; vision YouTube : séries Code de GTA VI (quiz) + IMAGINE + Moniteur réagit (split screen,
 plus tard) + compilation horizontale hebdo.
 

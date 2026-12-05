@@ -37,6 +37,7 @@ def main():
     nom = sys.argv[1]
     data = yaml.safe_load((ROOT / 'situations.yaml').read_text())
     v = next(x for x in data['imagines'] if x['nom'] == nom)
+    vertical = bool(v.get('vertical'))                       # gameplay plein écran 9:16, sans textes
     work = CACHE / nom
     work.mkdir(parents=True, exist_ok=True)
     clip, voix = ENTREES / v['clip'], ENTREES / v['voix']
@@ -86,15 +87,22 @@ def main():
             tmp = work / 'tmp'; shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir()
             if s[0] == 'tenir':                      # image fixe (zoom lent), remplit le temps restant
                 d = max(0.3, dispo - fixes)
-                run(['ffmpeg', '-v', 'error', '-y', '-ss', str(s[1]), '-i', str(clip), '-frames:v', '1', '-q:v', '2', str(tmp / 'x.jpg')])
+                vf = (['-vf', f"crop=ih*9/16:ih:iw*{v.get('centre_x', 0.5)}-ih*9/32:0,scale=1080:1920:flags=lanczos"] if vertical else [])
+                run(['ffmpeg', '-v', 'error', '-y', '-ss', str(s[1]), '-i', str(clip), '-frames:v', '1', *vf, '-q:v', '2', str(tmp / 'x.jpg')])
                 for _ in range(int(round(d * FPS))):
                     n += 1; shutil.copy(tmp / 'x.jpg', fr / f'{n:04d}.jpg')
                 zooms.append([n / FPS - d, n / FPS, 1.0, 1.12])
             else:
                 a, b, sp = s[:3]; cr = s[3] if len(s) > 3 else None
-                z = f"crop=iw*{cr[2]}:ih*{cr[3]}:iw*{cr[0]}:ih*{cr[1]}," if cr else ''
+                if vertical:                         # 9:16 plein écran : bande verticale centrée sur la zone (ou l'image)
+                    x, y, w, h = cr or [0, 0, 1, 1]
+                    cx = v.get('centre_x', 0.5) if not cr else x + w / 2
+                    z = (f"crop=ih*{h}*9/16:ih*{h}:max(0\\,min(iw-ih*{h}*9/16\\,iw*{cx}-ih*{h}*9/32)):ih*{y},"
+                         f"scale=1080:1920:flags=lanczos,")
+                else:
+                    z = (f"crop=iw*{cr[2]}:ih*{cr[3]}:iw*{cr[0]}:ih*{cr[1]}," if cr else '') + 'scale=1280:-2,'
                 run(['ffmpeg', '-v', 'error', '-y', '-ss', str(a), '-t', str(b - a), '-i', str(clip),
-                     '-vf', f'setpts=PTS/{sp},fps={FPS},{z}scale=1280:-2', '-q:v', '3', str(tmp / '%04d.jpg')])
+                     '-vf', f'setpts=PTS/{sp},fps={FPS},{z.rstrip(",")}', '-q:v', '2', str(tmp / '%04d.jpg')])
                 for f in sorted(tmp.glob('*.jpg')):
                     n += 1; f.rename(fr / f'{n:04d}.jpg')
         while n < int(round(t1 * FPS)):              # complète le temps avec la dernière image
@@ -105,7 +113,7 @@ def main():
             n = int(round(t1 * FPS))
 
     conf = {'mots': mots, 'beats': beats, 'zoom': zooms, 'chocs': [beats[2] if len(beats) > 2 else t_chute, t_chute],
-            'n': n, 'duree': duree_tot}
+            'n': n, 'duree': duree_tot, 'plein': vertical}
     (work / 'config.json').write_text(json.dumps(conf, ensure_ascii=False))
 
     # bruitages

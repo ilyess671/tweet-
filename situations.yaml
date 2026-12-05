@@ -257,10 +257,11 @@ imagines:
   - nom: imagine-01
     clip: video-08.mov
     voix: voix-imagine-01.mp3     # Corentin, script ci-dessous
+    vertical: true                # gameplay 9:16 plein écran, sans textes (demande du 5 déc.)
     temps:                        # gameplay de chaque temps : [début, fin, vitesse, (zoom)] ou [tenir, t]
       - [[tenir, 0.0], [0.0, 0.45, 0.25]]              # 1 : le parachute (image tenue puis ralenti)
       - [[0.45, 4.6, 0.75]]                             # 2 : l'atterrissage raté
-      - [[8.6, 11.5, 1.0], [9.1, 11.3, 0.45, [0.3, 0.05, 0.4, 0.4]]]   # 3 : Jason tombe de la tour + replay zoomé
+      - [[8.6, 11.5, 1.0], [9.1, 11.3, 0.45, [0.4, 0.0, 0.2, 0.5]]]   # 3 : Jason tombe de la tour + replay zoomé
     script: |
       [calm] Imagine… tu prends ton parachute et tu sautes d'un avion. Imagine juste.
       [annoyed] Et maintenant imagine… tu déclenches ton parachute… et tu rates ton atterrissage. Wesh… imagine juste.
