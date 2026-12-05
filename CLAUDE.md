@@ -88,6 +88,11 @@ Variante `--format=dynamique` (test, 4 déc.) = `accroche` + voix à vitesse nor
 transitions ×0,55, timer ×0,7, petit zoom « punch » sur le gameplay à chaque réponse. L'utilisateur trouvait
 les vidéos « trop lentes, trop posées » (mais la version `court` à voix ×1,1 « hyper rapide »).
 
+Variante `--format=vertical` (prototype, 5 déc., demandé par l'utilisateur) = `dynamique` + gameplay **9:16 plein
+écran** du début à la fin (recadrage central), carte « Défi » puis carte situation/quiz posées en bas par-dessus
+(y = 1000), titre en blanc contouré noir, étiquette (pause/étoiles/la suite) en haut. Fin identique (logo + S'abonner).
+Réglages : `VERT` / `PY` dans template.html. Extraits de faible définition (588 px de haut) → image un peu floue.
+
 ## Mascotte « Le Moniteur » (MISE DE CÔTÉ par l'utilisateur, 5 déc. : ne pas l'ajouter aux vidéos sans demande)
 `mascotte: expr` dans un bloc → rond en bas à gauche avec les 8 expressions de `assets/moniteur/expr/`
 (parle, note, suspicieux, reflechit, choque, desespere, rire, clin), découpées de la planche fournie par

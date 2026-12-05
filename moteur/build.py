@@ -41,6 +41,9 @@ FORMATS = {
     # accroche + rythme plus vif (voix à vitesse normale) : blancs > 0,6 s → 0,3 s, transitions ×0,55, timer ×0,7
     'dynamique': dict(pause=2.5, voix=1.0, blanc_max=0.6, blanc_garde=0.3, timer=0.7, fin=0.9, garder_phrases=True,
                       accroche=True, vif=0.55),
+    # test (5 déc.) : dynamique + gameplay 9:16 plein écran, cartes situation/quiz par-dessus en bas
+    'vertical': dict(pause=2.5, voix=1.0, blanc_max=0.6, blanc_garde=0.3, timer=0.7, fin=0.9, garder_phrases=True,
+                     accroche=True, vif=0.55, vertical=True, res=(1080, 1920)),
     'horizontal': dict(pause=5.0, voix=1.0, blanc_max=None, timer=1.0, fin=1.5, garder_phrases=True,
                        template='horiz.html', size=(1920, 1080), res=(1920, 1080), sans_accroche=True),
     'kinetique': dict(pause=2.5, voix=1.0, blanc_max=None, timer=1.0, fin=1.5, garder_phrases=True, accroche=True,
@@ -416,6 +419,7 @@ def construire(v, reg, force=False, apercu=False, seulement_reperes=False, varia
            'good': [lettres.index(x) for x in re.findall(r'[ABC]', str(v['bonne_reponse']).upper())],  # « B » ou « B, C »
            'court': v.get('format') in FORMATS,
            'vif': FORMATS.get(v.get('format'), {}).get('vif'),
+           'vertical': FORMATS.get(v.get('format'), {}).get('vertical', False),
            'compil': v.get('_compil'),
            'accroche': FORMATS.get(v.get('format'), {}).get('accroche', False),
            'hook': v.get('accroche_texte', 'Personne ne devine la suite 👀')}
